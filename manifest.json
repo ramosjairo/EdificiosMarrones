@@ -1,0 +1,9 @@
+{
+  "name": "Not Repairable Building Survey (VEN-Brown v3.0)",
+  "short_name": "VEN-Brown",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#003366",
+  "icons": []
+}

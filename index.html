@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#003366" />
+  <title>Not Repairable Building Survey — VEN-Brown v3.0</title>
+  <style>
+    :root {
+      --primary: #003366;
+      --primary-light: #e8f0f8;
+      --accent: #b45309;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 {
+      font-size: 1rem;
+      margin: 0;
+      font-weight: 700;
+    }
+    header .sub {
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-light { background: #fff; color: var(--primary); }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-sm { padding: 4px 8px; font-size: 0.76rem; }
+
+    /* Navegación por páginas (7 grupos del XForm) */
+    .stepper {
+      display: flex;
+      overflow-x: auto;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      gap: 6px;
+      position: sticky;
+      top: 78px;
+      z-index: 40;
+    }
+    .step-tab {
+      white-space: nowrap;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .step-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 860px;
+      margin: 12px auto;
+      padding: 0 10px;
+    }
+    .section-page { display: none; }
+    .section-page.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    .section-title {
+      color: var(--primary);
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+    .subsection-title {
+      color: var(--primary);
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 14px 0 8px 0;
+      background: var(--primary-light);
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+    .field.hidden { display: none !important; }
+    .field label.q-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+    .req { color: var(--danger); margin-left: 3px; }
+    .hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .error-msg {
+      font-size: 0.76rem;
+      color: var(--danger);
+      margin-top: 3px;
+      font-weight: 600;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    input[readonly] {
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .radio-group, .check-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .radio-group.horizontal {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .opt-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .opt-item input { width: auto; margin: 0; }
+
+    /* Repeaters */
+    .repeat-box {
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      margin-bottom: 12px;
+    }
+    .repeat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+    }
+    .repeat-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+    .repeat-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .photo-preview-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .photo-thumb {
+      width: 78px;
+      height: 78px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo-thumb button {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(185,28,28,.9);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 11px;
+      padding: 1px 5px;
+      cursor: pointer;
+    }
+
+    /* Croquis Canvas */
+    .sketch-pad {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      padding: 8px;
+      margin-top: 6px;
+    }
+    canvas.draw-canvas {
+      width: 100%;
+      height: 240px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      touch-action: none;
+      background: #ffffff;
+      display: block;
+    }
+
+    .footer-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 50;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 10px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1 id="appTitle">Not Repairable Building Survey</h1>
+      <div class="sub">VEN-Brown Structure Assessment v3.0 · Offline PWA</div>
+    </div>
+    <button class="btn btn-light btn-sm" id="btnLang" onclick="toggleLang()">EN / ES</button>
+  </div>
+  <div class="toolbar">
+    <button class="btn btn-light btn-sm" onclick="newRecord()">+ Nuevo</button>
+    <button class="btn btn-light btn-sm" onclick="openRecordsModal()">Registros (<span id="recCount">0</span>)</button>
+    <button class="btn btn-light btn-sm" onclick="openCsvModal()">Cargar CSV (Block/Buildings)</button>
+    <button class="btn btn-success btn-sm" onclick="exportCurrentJSON()">Exportar JSON</button>
+    <button class="btn btn-light btn-sm" onclick="exportAllBundle()">Respaldo Completo</button>
+  </div>
+</header>
+
+<nav class="stepper" id="stepper"></nav>
+
+<main id="formContainer"></main>
+
+<div class="footer-nav">
+  <button class="btn btn-outline" id="btnPrev" onclick="changeStep(-1)">← Anterior</button>
+  <span class="badge" id="stepIndicator">1 / 7</span>
+  <button class="btn btn-primary" id="btnNext" onclick="changeStep(1)">Siguiente →</button>
+</div>
+
+<!-- Modal Registros Guardados -->
+<div class="modal-backdrop" id="recordsModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;color:var(--primary);">Evaluaciones Guardadas (IndexedDB)</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('recordsModal')">Cerrar</button>
+    </div>
+    <div id="recordsList"></div>
+  </div>
+</div>
+
+<!-- Modal Carga de Catálogos CSV (block.csv y buildings.csv) -->
+<div class="modal-backdrop" id="csvModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;color:var(--primary);">Catálogos Externos (La Guaira)</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('csvModal')">Cerrar</button>
+    </div>
+    <p style="font-size:0.84rem;color:var(--muted);">
+      El XForm original consulta <code>block.csv</code> (columnas: <code>name, label, subsector</code>) y <code>buildings.csv</code> (columnas: <code>name, label, block_number, area</code>). Puedes importarlos aquí para habilitar el autocompletado y el cálculo de <code>footprint_area_real</code> offline.
+    </p>
+    <div class="field">
+      <label class="q-label">Importar block.csv</label>
+      <input type="file" accept=".csv" onchange="importCatalogCsv(event, 'blocks')" />
+      <div class="hint" id="blockCatStatus">Cargados: 0 bloques</div>
+    </div>
+    <div class="field">
+      <label class="q-label">Importar buildings.csv</label>
+      <input type="file" accept=".csv" onchange="importCatalogCsv(event, 'buildings')" />
+      <div class="hint" id="buildingCatStatus">Cargados: 0 edificios</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. CATÁLOGOS E INSTANCIAS ESTÁTICAS EXACTAS DEL XFORM v3.0
+   ============================================================================ */
+let LANG = 'es'; // 'es' = Español (es), 'en' = default
+
+const LISTS = {
+  yes_no: [
+    { name: 'yes', es: 'Sí', en: 'Yes' },
+    { name: 'no', es: 'No', en: 'No' }
+  ],
+  yes_no_na: [
+    { name: 'yes', es: 'Sí', en: 'Yes' },
+    { name: 'no', es: 'No', en: 'No' },
+    { name: 'na', es: 'No aplica', en: 'Not applicable' }
+  ],
+  locality: [
+    { name: 'La Guaira', es: 'La Guaira', en: 'La Guaira' },
+    { name: 'Tucacas', es: 'Tucacas', en: 'Tucacas' }
+  ],
+  subsector: [
+    { name: 'WEST 1-El Chorro', es: 'OESTE 1-El Chorro', en: 'WEST 1-El Chorro' },
+    { name: 'WEST 2-El Trebol', es: 'OESTE 2-El Trébol', en: 'WEST 2-El Trebol' },
+    { name: 'WEST 3-La Soublette', es: 'OESTE 3-La Soublette', en: 'WEST 3-La Soublette' },
+    { name: 'WEST 4-Catia la Mar', es: 'OESTE 4-Catia la Mar', en: 'WEST 4-Catia la Mar' },
+    { name: 'WEST 5-Mirabal', es: 'OESTE 5-Mirabal', en: 'WEST 5-Mirabal' },
+    { name: 'WEST 6-Pariata', es: 'OESTE 6-Pariata', en: 'WEST 6-Pariata' },
+    { name: 'WEST 7-10 de Marzo', es: 'OESTE 7-10 de Marzo', en: 'WEST 7-10 de Marzo' },
+    { name: 'CENTER 1-La Guaira', es: 'CENTRO 1-La Guaira', en: 'CENTER 1-La Guaira' },
+    { name: 'CENTER 2-Macuto', es: 'CENTRO 2-Macuto', en: 'CENTER 2-Macuto' },
+    { name: 'EAST 1-Caraballeda', es: 'ESTE 1-Caraballeda', en: 'EAST 1-Caraballeda' },
+    { name: 'EAST 2-Tanaguarena', es: 'ESTE 2-Tanaguarena', en: 'EAST 2-Tanaguarena' },
+    { name: 'EAST 3-Caribe', es: 'ESTE 3-Caribe', en: 'EAST 3-Caribe' },
+    { name: 'EAST 4-Camuri Chico', es: 'ESTE 4-Camurí Chico', en: 'EAST 4-Camuri Chico' },
+    { name: 'EAST 5-Naiguata', es: 'ESTE 5-Naiguatá', en: 'EAST 5-Naiguata' },
+    { name: 'EAST 6-Los Caracas', es: 'ESTE 6-Los Caracas', en: 'EAST 6-Los Caracas' }
+  ],
+  building_use: [
+    { name: 'Residential', es: 'Residencial', en: 'Residential' },
+    { name: 'Commercial', es: 'Comercial', en: 'Commercial' },
+    { name: 'Mixed', es: 'Mixto', en: 'Mixed' },
+    { name: 'Educational', es: 'Educativo', en: 'Educational' },
+    { name: 'Health', es: 'Salud', en: 'Health' },
+    { name: 'Industrial', es: 'Industrial', en: 'Industrial' },
+    { name: 'Government', es: 'Gubernamental / Institucional', en: 'Government' },
+    { name: 'other', es: 'Otro', en: 'Other' }
+  ],
+  construction_Year: [
+    { name: 'After 2019', es: 'Después de 2019', en: 'After 2019' },
+    { name: 'Between 2002 and 2019', es: 'Entre 2002 y 2019', en: 'Between 2002 and 2019' },
+    { name: 'Between 1983 and 2001', es: 'Entre 1983 y 2001', en: 'Between 1983 and 2001' },
+    { name: 'Between 1968 and 1982', es: 'Entre 1968 y 1982', en: 'Between 1968 and 1982' },
+    { name: 'Before 1968', es: 'Antes de 1968', en: 'Before 1968' }
+  ],
+  soil_type: [
+    { name: 'soft', es: 'Blando (arcilla / relleno / arena suelta)', en: 'Soft' },
+    { name: 'firm', es: 'Firme (suelo denso / compacto)', en: 'Firm' },
+    { name: 'hard', es: 'Duro / Roca', en: 'Hard / Rock' }
+  ],
+  load_resisting_system: [
+    { name: 'RC frame', es: 'Pórticos de concreto armado', en: 'RC frame' },
+    { name: 'RC shear walls', es: 'Muros de corte de concreto armado', en: 'RC shear walls' },
+    { name: 'Dual RC frame-wall', es: 'Sistema dual pórtico-muro de concreto', en: 'Dual RC frame-wall' },
+    { name: 'Steel frame', es: 'Pórticos de acero', en: 'Steel frame' },
+    { name: 'Confined masonry', es: 'Mampostería confinada', en: 'Confined masonry' },
+    { name: 'Unreinforced masonry', es: 'Mampostería no reforzada', en: 'Unreinforced masonry' },
+    { name: 'other', es: 'Otro', en: 'Other' }
+  ],
+  elevated_floor: [
+    { name: 'RC full slab', es: 'Losa maciza de concreto armado', en: 'RC full slab' },
+    { name: 'RC light slab with hollow clay bricks', es: 'Losa nervada con bloques de arcilla', en: 'RC light slab with hollow clay bricks' },
+    { name: 'RC light slab with polystyrene', es: 'Losa nervada con anime (poliestireno)', en: 'RC light slab with polystyrene' },
+    { name: 'RC waffle slab', es: 'Losa reticular / casetonada', en: 'RC waffle slab' },
+    { name: 'Composite steel deck', es: 'Losacero / lámina colaborante', en: 'Composite steel deck' },
+    { name: 'Precast slab', es: 'Losa prefabricada', en: 'Precast slab' },
+    { name: 'other', es: 'Otro', en: 'Other' }
+  ],
+  building_shape: [
+    { name: 'Square', es: 'Cuadrada', en: 'Square' },
+    { name: 'Rectangular', es: 'Rectangular', en: 'Rectangular' },
+    { name: 'L-shape', es: 'Forma en L', en: 'L-shape' },
+    { name: 'T-shape', es: 'Forma en T', en: 'T-shape' },
+    { name: 'U-shape', es: 'Forma en U', en: 'U-shape' },
+    { name: 'H-shape', es: 'Forma en H', en: 'H-shape' },
+    { name: 'Irregular', es: 'Irregular', en: 'Irregular' }
+  ],
+  staircases_connected: [
+    { name: 'Connected', es: 'Conectada a la estructura principal', en: 'Connected' },
+    { name: 'separate', es: 'Separada / independiente', en: 'Separate' }
+  ],
+  staircase_geometry: [
+    { name: 'Straight run', es: 'Tramo recto', en: 'Straight run' },
+    { name: 'Scissor', es: 'Tijera / dos tramos', en: 'Scissor' },
+    { name: 'other', es: 'Otra', en: 'Other' }
+  ],
+  staircase_material: [
+    { name: 'Precast concrete', es: 'Concreto prefabricado', en: 'Precast concrete' },
+    { name: 'cast-in-place concrete', es: 'Concreto vaciado en sitio', en: 'Cast-in-place concrete' },
+    { name: 'Steel', es: 'Acero', en: 'Steel' },
+    { name: 'other', es: 'Otro', en: 'Other' }
+  ],
+  pounding_type: [
+    { name: 'floor_to_floor', es: 'Losa contra losa', en: 'Floor to floor' },
+    { name: 'floor_to_column', es: 'Losa contra columna', en: 'Floor to column' }
+  ],
+  building_side: [
+    { name: 'north', es: 'Norte', en: 'North' },
+    { name: 'east', es: 'Este', en: 'East' },
+    { name: 'south', es: 'Sur', en: 'South' },
+    { name: 'west', es: 'Oeste', en: 'West' }
+  ],
+  external_wall_type: [
+    { name: 'URM hollow clay bricks', es: 'Mampostería no reforzada de bloque de arcilla', en: 'URM hollow clay bricks' },
+    { name: 'URM concrete blocks', es: 'Mampostería no reforzada de bloque de concreto', en: 'URM concrete blocks' },
+    { name: 'Solid brick', es: 'Ladrillo macizo', en: 'Solid brick' },
+    { name: 'Precast panel', es: 'Panel prefabricado', en: 'Precast panel' }
+  ],
+  internal_wall_type: [
+    { name: 'URM hollow clay bricks', es: 'Mampostería no reforzada de bloque de arcilla', en: 'URM hollow clay bricks' },
+    { name: 'URM concrete blocks', es: 'Mampostería no reforzada de bloque de concreto', en: 'URM concrete blocks' },
+    { name: 'Drywall / Gypsum', es: 'Tabiquería liviana / Drywall', en: 'Drywall / Gypsum' },
+    { name: 'Solid brick', es: 'Ladrillo macizo', en: 'Solid brick' }
+  ],
+  bar_surface: [
+    { name: 'Deformed', es: 'Estriada / corrugada', en: 'Deformed' },
+    { name: 'Smooth', es: 'Lisa', en: 'Smooth' }
+  ],
+  splice_anchorage: [
+    { name: 'Insufficient anchorage', es: 'Anclaje / longitud insuficiente', en: 'Insufficient anchorage' },
+    { name: 'Correct anchorage', es: 'Anclaje / longitud adecuada', en: 'Correct anchorage' }
+  ],
+  joint_detailing: [
+    { name: 'Well detailed', es: 'Bien detallado (confinado)', en: 'Well detailed' },
+    { name: 'Not detailed damaged', es: 'Sin detallado sísmico - dañado', en: 'Not detailed damaged' },
+    { name: 'Not detailed undamaged', es: 'Sin detallado sísmico - sin daño', en: 'Not detailed undamaged' }
+  ],
+  percantage: [
+    { name: '5', es: '5%', en: '5%' },
+    { name: '10', es: '10%', en: '10%' },
+    { name: '15', es: '15%', en: '15%' },
+    { name: '25', es: '25%', en: '25%' },
+    { name: '40', es: '40%', en: '40%' },
+    { name: '60', es: '60%', en: '60%' },
+    { name: '75', es: '75%', en: '75%' }
+  ],
+  partition_material: [
+    { name: 'brick', es: 'Bloque de arcilla', en: 'Hollow clay brick' },
+    { name: 'cmu', es: 'Bloque de concreto (CMU)', en: 'Concrete block (CMU)' }
+  ],
+  damage_level: [
+    { name: 'Null', es: 'Nulo', en: 'Null' },
+    { name: 'Minor', es: 'Leve', en: 'Minor' },
+    { name: 'Moderate', es: 'Moderado', en: 'Moderate' },
+    { name: 'Severe', es: 'Severo', en: 'Severe' }
+  ],
+  damage_type: [
+    { name: 'Cracking', es: 'Agrietamiento', en: 'Cracking' },
+    { name: 'Spalling', es: 'Desprendimiento de recubrimiento (Spalling)', en: 'Spalling' },
+    { name: 'Rebar_buckling', es: 'Pandeo de barras longitudinales', en: 'Rebar buckling' },
+    { name: 'Core_crushing', es: 'Aplastamiento del núcleo de concreto', en: 'Core crushing' },
+    { name: 'Stirrup_rupture', es: 'Ruptura / apertura de estribos', en: 'Stirrup rupture' }
+  ],
+  beam_damage_mode: [
+    { name: 'flexural', es: 'Flexión', en: 'Flexural' },
+    { name: 'shear', es: 'Corte', en: 'Shear' },
+    { name: 'anchorage', es: 'Anclaje / adherencia', en: 'Anchorage' }
+  ],
+  joint_damage_mode: [
+    { name: 'cracking_minor', es: 'Agrietamiento leve', en: 'Minor cracking' },
+    { name: 'cracking_severe', es: 'Agrietamiento severo', en: 'Severe cracking' },
+    { name: 'spalling', es: 'Desprendimiento de concreto', en: 'Spalling' },
+    { name: 'core_crushing', es: 'Aplastamiento del núcleo del nodo', en: 'Core crushing' },
+    { name: 'rebar_exposure', es: 'Exposición de refuerzo', en: 'Rebar exposure' }
+  ],
+  walls_visible_damage: [
+    { name: 'out_of_plane', es: 'Falla fuera del plano', en: 'Out-of-plane failure' },
+    { name: 'in_plane_diagonal_cracking', es: 'Agrietamiento diagonal en el plano', en: 'In-plane diagonal cracking' },
+    { name: 'corner_crushing', es: 'Aplastamiento de esquinas', en: 'Corner crushing' },
+    { name: 'none', es: 'Ninguno', en: 'None' }
+  ],
+  diaphragm_damage: [
+    { name: 'Cracking', es: 'Agrietamiento', en: 'Cracking' },
+    { name: 'Spalling', es: 'Desprendimiento', en: 'Spalling' },
+    { name: 'Separation', es: 'Separación de colectores / bordes', en: 'Separation' },
+    { name: 'Collapse', es: 'Colapso parcial', en: 'Collapse' }
+  ],
+  engineer: [
+    "Agustin_Cangas","Alexander_Rico","Andrea_Calles","Armando_Jimenez","Carlos_Rubio",
+    "Eduardo_Branger","Eduardo_Farias","Estephania_Batoni","Francisco_Paradisi","Guiancarlos_Valazco",
+    "Guillermo_Melchor","Gustavo_Lopez","Jorge_Chiarelli","Joseph_Yanez","Manuel_Ali","Manuel_Roa",
+    "Maria_Gonzalez","Mariana_Rojas","Miguel_Silva","Nelson_Perez","Oscar_Mendoza","Pedro_Alvarez",
+    "Rafael_Torres","Ricardo_Diaz","Roberto_Castro","Rodrigo_Morales","Samuel_Vargas","Sergio_Gomez",
+    "Silvia_Herrera","Victor_Salazar","William_Garrido","Jairo_Ramos","Evalu_Gottopo","other"
+  ].map(n => ({
+    name: n,
+    es: n === 'other' ? 'Otro ingeniero' : n.replace(/_/g, ' '),
+    en: n === 'other' ? 'Other engineer' : n.replace(/_/g, ' ')
+  }))
+};
+
+/* ============================================================================
+   2. ESTADO DEL FORMULARIO (100% FIEL AL MODELO XML)
+   ============================================================================ */
+function createEmptyForm() {
+  const nowIso = new Date().toISOString();
+  const today = nowIso.slice(0, 10);
+  return {
+    meta: {
+      instanceID: 'uuid:' + crypto.randomUUID(),
+      start_time: nowIso,
+      end_time: '',
+      survey_duration_min: 0,
+      device_id: getDeviceId()
+    },
+    // 1. ID_location_G
+    dateAssessment: today,
+    engineer: [],
+    engineers_name: '',
+    location: { lat: '', lon: '', alt: '', accuracy: '' },
+    locality: '',
+    subsector: '',
+    block_number: '',
+    building_exists: '',
+    building_number: '',
+    building_number_text: '',
+    building_key: '',
+    footprint_area_real: '',
+    footprint_matching: '',
+    marker: '',
+    marker_area: '',
+    building_use: '',
+    building_use_text: '',
+    construction_Year: '',
+    north_facade_photo: [],
+    east_facade_photo: [],
+    south_facade_photo: [],
+    west_facade_photo: [],
+    photo_notes: '',
+    soil_description: '',
+    soil_failure: '',
+    soil_failure_notes: '',
+    soil_failure_photo: [],
+
+    // 2. system_geometry_G
+    load_resisting_system_X: '',
+    load_resisting_system_X_other: '',
+    load_resisting_system_Y: '',
+    load_resisting_system_Y_other: '',
+    elevated_floor: '',
+    elevated_Floor_text: '',
+    stories_above: 1,
+    stories_below: 0,
+    podium: '',
+    podium_Story: '',
+    seismic_joint: '',
+    podium_load_resisting_system: '',
+    podium_load_resisting_system_other: '',
+    story_height: '',
+    building_shape: '',
+    footprint_Area: '',
+    bays_direction_X: 1,
+    bays_length_X: [0],
+    length_direction_X: 0,
+    bays_direction_Y: 1,
+    bays_length_Y: [0],
+    length_direction_Y: 0,
+    concrete_core: '',
+    staircases_present: '',
+    staircase_count: '',
+    staircases_connected: '',
+    staircase_geometry: '',
+    staircase_geometry_other: '',
+    staircase_material: '',
+    staircase_material_other: '',
+    soft_story: '',
+    soft_story_height: '',
+    short_column: '',
+    torsional_irregularity: '',
+    discontinuous_columns: '',
+    discontinuous_columns_sw: '',
+    discontinuous_columns_walls: '',
+    discontinuous_diaphragm: '',
+    pounding: '',
+    pounding_type: '',
+    pounding_side: [],
+    system_level_notes: '',
+
+    // 3. members_geometry_G (repeats)
+    column_section: [],
+    beam_section: [],
+    shear_wall_section: [],
+    external_wall_section: [],
+    internal_wall_section: [],
+    slab_section: [],
+    geometry_notes: '',
+
+    // 4. reinforcement_G
+    column_long_rebar: [],
+    column_stirrup_section: [],
+    column_bar_surface: '',
+    column_Photo: [],
+    column_notes: '',
+    beam_long_rebar: [],
+    beam_stirrup_section: [],
+    beam_bar_surface: '',
+    beam_Photo: [],
+    lap_splices_location_section: [],
+    lap_splice_photo: [],
+    plastic_hinge: '',
+    plastic_hinge_location: '',
+    column_joint_detailing_section: [],
+    joint_detailing_photo: [],
+    concrete_cover_section: [],
+    corrosion_status: '',
+    reinforcement_notes: '',
+
+    // 5. infill_Details_G
+    walls_distribution: '',
+    walls_opening_percentage: '',
+    walls_connected: '',
+    walls_gap: '',
+    partition_material: [],
+    partition_brick_thickness: '',
+    partition_cmu_thickness: '',
+    infill_coverage_section: [],
+    walls_Photo: [],
+    wall_note: '',
+
+    // 6. damage_Details_G
+    damage_severity_R: [{ story_number: 1, damage_severity: '' }],
+    column_damage_section: [],
+    column_damage_photo: [],
+    beam_damage_section: [],
+    beam_damage_photo: [],
+    joint_damage_section: [],
+    joint_damage_photo: [],
+    infill_damage_section: [],
+    infill_damage_photo: [],
+    diaphragm_damage_yn: '',
+    diaphragm_damage_section: [],
+    diaphragm_damage_photo: [],
+    residual_drift: '',
+    residual_drift_section: [],
+    residual_drift_notes: '',
+    residual_rotation: '',
+    residual_rotation_notes: '',
+    foundation_damage: '',
+    foundation_damage_notes: '',
+    settlement: '',
+    settlement_differential: '',
+    settlement_uniform: '',
+    foundation_rotation: '',
+    settlement_estimate: '',
+    settlement_notes: '',
+    failure_mechanism_notes: '',
+    failure_mechanism_photo: [],
+
+    // 7. sketch_G
+    floor_plan_sketch: [],
+    elevation_sketch: [],
+
+    // Control final
+    developer_Remarks: '',
+    automation: ''
+  };
+}
+
+let state = createEmptyForm();
+let currentStep = 0;
+let catalogs = { blocks: [], buildings: [] };
+
+function getDeviceId() {
+  let id = localStorage.getItem('ven_brown_device_id');
+  if (!id) {
+    id = 'pwa-' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('ven_brown_device_id', id);
+  }
+  return id;
+}
+
+/* ============================================================================
+   3. REGLAS XPATH -> JAVASCRIPT (RELEVANT, CALCULATE, CONSTRAINT)
+   ============================================================================ */
+function floorRange() {
+  const minF = -(Number(state.stories_below) || 0);
+  const maxF = (Number(state.stories_above) || 1) - 1;
+  return { minF, maxF };
+}
+
+function isValidFloor(val) {
+  if (val === '' || val === null || val === undefined) return false;
+  const n = Number(val);
+  if (!Number.isInteger(n)) return false;
+  const { minF, maxF } = floorRange();
+  return n >= minF && n <= maxF;
+}
+
+function recalculateDerived() {
+  // 1. building_key = block_number + '-' + building_number
+  if (state.locality === 'La Guaira' && state.building_exists === 'yes' && state.block_number && state.building_number) {
+    state.building_key = `${state.block_number}-${state.building_number}`;
+    const bld = catalogs.buildings.find(b => b.block_number === state.block_number && b.name === state.building_number);
+    state.footprint_area_real = bld ? bld.area : '';
+  } else {
+    state.building_key = '';
+    state.footprint_area_real = '';
+  }
+
+  // 2. Sincronizar bays_length_X y bays_length_Y con bays_direction_X/Y
+  const bx = Math.max(1, Math.min(30, Number(state.bays_direction_X) || 1));
+  while (state.bays_length_X.length < bx) state.bays_length_X.push(0);
+  if (state.bays_length_X.length > bx) state.bays_length_X.length = bx;
+  state.length_direction_X = Number(state.bays_length_X.reduce((a, b) => a + (Number(b) || 0), 0).toFixed(2));
+
+  const by = Math.max(1, Math.min(30, Number(state.bays_direction_Y) || 1));
+  while (state.bays_length_Y.length < by) state.bays_length_Y.push(0);
+  if (state.bays_length_Y.length > by) state.bays_length_Y.length = by;
+  state.length_direction_Y = Number(state.bays_length_Y.reduce((a, b) => a + (Number(b) || 0), 0).toFixed(2));
+
+  // 3. Sincronizar damage_severity_R con stories_above (jr:count = stories_above)
+  const sa = Math.max(1, Math.min(50, Number(state.stories_above) || 1));
+  while (state.damage_severity_R.length < sa) {
+    state.damage_severity_R.push({ story_number: state.damage_severity_R.length + 1, damage_severity: '' });
+  }
+  if (state.damage_severity_R.length > sa) state.damage_severity_R.length = sa;
+  state.damage_severity_R.forEach((item, idx) => { item.story_number = idx + 1; });
+
+  // 4. Duración en minutos
+  const startMs = Date.parse(state.meta.start_time);
+  if (!isNaN(startMs)) {
+    state.meta.survey_duration_min = Math.max(0, Math.round((Date.now() - startMs) / 60000));
+  }
+}
+
+/* ============================================================================
+   4. RENDERIZADO DE LAS 7 PÁGINAS DEL FORMULARIO
+   ============================================================================ */
+const STEPS = [
+  { id: 'ID_location_G', es: '1. Ubicación', en: '1. ID & Location' },
+  { id: 'system_geometry_G', es: '2. Sistema', en: '2. System Geom.' },
+  { id: 'members_geometry_G', es: '3. Elementos', en: '3. Members' },
+  { id: 'reinforcement_G', es: '4. Refuerzo', en: '4. Reinforcement' },
+  { id: 'infill_Details_G', es: '5. Relleno', en: '5. Infill' },
+  { id: 'damage_Details_G', es: '6. Daños', en: '6. Damage' },
+  { id: 'sketch_G', es: '7. Croquis', en: '7. Sketches' }
+];
+
+function optLabel(o) { return o[LANG] || o.es; }
+
+function renderSelect(path, listKey, placeholder = '-- Seleccione --') {
+  const val = getByPath(state, path) || '';
+  const opts = (LISTS[listKey] || []).map(o =>
+    `<option value="${o.name}" ${val === o.name ? 'selected' : ''}>${optLabel(o)}</option>`
+  ).join('');
+  return `<select onchange="setVal('${path}', this.value)">
+    <option value="">${placeholder}</option>${opts}
+  </select>`;
+}
+
+function renderRadio(path, listKey, horizontal = true) {
+  const val = getByPath(state, path) || '';
+  return `<div class="radio-group ${horizontal ? 'horizontal' : ''}">` +
+    (LISTS[listKey] || []).map(o => `
+      <label class="opt-item">
+        <input type="radio" name="${path}" value="${o.name}" ${val === o.name ? 'checked' : ''}
+          onchange="setVal('${path}', '${o.name}')">
+        <span>${optLabel(o)}</span>
+      </label>`).join('') + `</div>`;
+}
+
+function renderMultiCheck(path, listKey) {
+  const arr = getByPath(state, path) || [];
+  return `<div class="check-group">` +
+    (LISTS[listKey] || []).map(o => `
+      <label class="opt-item">
+        <input type="checkbox" value="${o.name}" ${arr.includes(o.name) ? 'checked' : ''}
+          onchange="toggleMulti('${path}', '${o.name}', this.checked)">
+        <span>${optLabel(o)}</span>
+      </label>`).join('') + `</div>`;
+}
+
+function renderPhotoUploader(path, maxCount = 3) {
+  const photos = getByPath(state, path) || [];
+  const thumbs = photos.map((src, i) => `
+    <div class="photo-thumb">
+      <img src="${src}" alt="foto ${i+1}" />
+      <button type="button" onclick="removePhoto('${path}', ${i})">✕</button>
+    </div>`).join('');
+  return `
+    <input type="file" accept="image/*" capture="environment" multiple
+      ${photos.length >= maxCount ? 'disabled' : ''}
+      onchange="handlePhotos(event, '${path}', ${maxCount})" />
+    <div class="hint">${photos.length} / ${maxCount} imágenes</div>
+    <div class="photo-preview-list">${thumbs}</div>`;
+}
+
+function renderAll() {
+  recalculateDerived();
+  // Stepper
+  document.getElementById('stepper').innerHTML = STEPS.map((s, idx) =>
+    `<button type="button" class="step-tab ${idx === currentStep ? 'active' : ''}" onclick="goStep(${idx})">${s[LANG]}</button>`
+  ).join('');
+
+  document.getElementById('stepIndicator').textContent = `${currentStep + 1} / ${STEPS.length}`;
+  document.getElementById('btnPrev').disabled = currentStep === 0;
+  document.getElementById('btnNext').textContent = currentStep === STEPS.length - 1 ? 'Finalizar y Guardar ✓' : 'Siguiente →';
+
+  const { minF, maxF } = floorRange();
+  const floorHint = `Piso válido: ${minF} a ${maxF} (0 = Planta Baja, -1 = Sótano 1)`;
+
+  const isGuaira = state.locality === 'La Guaira';
+  const showBuildingExist = isGuaira && !!state.block_number;
+  const showBuildingList = showBuildingExist && state.building_exists === 'yes';
+  const showBuildingText = showBuildingExist && state.building_exists === 'no';
+  const showFootprintMatch = showBuildingList && !!state.building_number;
+  const showManualFootprint = isGuaira && (state.building_exists === 'no' || (showFootprintMatch && state.footprint_matching === 'no'));
+
+  const filteredBlocks = catalogs.blocks.filter(b => !state.subsector || b.subsector === state.subsector);
+  const filteredBuildings = catalogs.buildings.filter(b => b.block_number === state.block_number);
+
+  document.getElementById('formContainer').innerHTML = `
+  <!-- ==================== PÁGINA 1: IDENTIFICACIÓN Y UBICACIÓN ==================== -->
+  <section class="section-page ${currentStep === 0 ? 'active' : ''}">
+    <div class="card">
+      <h2 class="section-title">1. Identificación y ubicación</h2>
+
+      <div class="field">
+        <label class="q-label">Fecha de evaluación <span class="req">*</span></label>
+        <input type="date" value="${state.dateAssessment}" max="${new Date().toISOString().slice(0,10)}" readonly />
+      </div>
+
+      <div class="field">
+        <label class="q-label">Seleccione el nombre de los ingenieros <span class="req">*</span></label>
+        ${renderMultiCheck('engineer', 'engineer')}
+      </div>
+
+      <div class="field ${state.engineer.includes('other') ? '' : 'hidden'}">
+        <label class="q-label">Indique el nombre de los otros ingenieros <span class="req">*</span></label>
+        <input type="text" value="${esc(state.engineers_name)}" oninput="setVal('engineers_name', this.value, false)" />
+      </div>
+
+      <div class="field">
+        <label class="q-label">Ubicación GPS (precisión requerida ≤ 10 m) <span class="req">*</span></label>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="captureGPS()">Capturar GPS actual</button>
+          <span class="badge">${state.location.accuracy ? 'Precisión: ' + state.location.accuracy + ' m' : 'Sin lectura'}</span>
+        </div>
+        <div class="grid-2">
+          <input type="text" placeholder="Latitud" value="${state.location.lat}" oninput="setVal('location.lat', this.value, false)" />
+          <input type="text" placeholder="Longitud" value="${state.location.lon}" oninput="setVal('location.lon', this.value, false)" />
+        </div>
+        ${Number(state.location.accuracy) > 10 ? '<div class="error-msg">La precisión horizontal debe ser ≤ 10 metros.</div>' : ''}
+      </div>
+
+      <div class="field">
+        <label class="q-label">Localidad <span class="req">*</span></label>
+        ${renderRadio('locality', 'locality')}
+      </div>
+
+      <div class="field ${isGuaira ? '' : 'hidden'}">
+        <label class="q-label">Subsector (La Guaira) <span class="req">*</span></label>
+        ${renderSelect('subsector', 'subsector')}
+      </div>
+
+      <div class="field ${isGuaira && state.subsector ? '' : 'hidden'}">
+        <label class="q-label">Número de bloque <span class="req">*</span></label>
+        ${filteredBlocks.length
+          ? `<select onchange="setVal('block_number', this.value)"><option value="">-- Seleccione bloque --</option>${filteredBlocks.map(b => `<option value="${b.name}" ${state.block_number===b.name?'selected':''}>${b.label || b.name}</option>`).join('')}</select>`
+          : `<input type="text" placeholder="Ingrese código de bloque (o cargue block.csv)" value="${esc(state.block_number)}" oninput="setVal('block_number', this.value)" />`
+        }
+      </div>
+
+      <div class="field ${showBuildingExist ? '' : 'hidden'}">
+        <label class="q-label">¿El edificio existe en el catastro? <span class="req">*</span></label>
+        ${renderRadio('building_exists', 'yes_no')}
+      </div>
+
+      <div class="field ${showBuildingList ? '' : 'hidden'}">
+        <label class="q-label">Número de edificio <span class="req">*</span></label>
+        ${filteredBuildings.length
+          ? `<select onchange="setVal('building_number', this.value)"><option value="">-- Seleccione edificio --</option>${filteredBuildings.map(b => `<option value="${b.name}" ${state.building_number===b.name?'selected':''}>${b.label || b.name}</option>`).join('')}</select>`
+          : `<input type="text" placeholder="Código de edificio (o cargue buildings.csv)" value="${esc(state.building_number)}" oninput="setVal('building_number', this.value)" />`
+        }
+        <div class="hint">Llave: <strong>${state.building_key || '-'}</strong> | Área catastral: <strong>${state.footprint_area_real || '-'} m²</strong></div>
+      </div>
+
+      <div class="field ${showBuildingText ? '' : 'hidden'}">
+        <label class="q-label">Identificador / número de edificio (nuevo) <span class="req">*</span></label>
+        <input type="text" value="${esc(state.building_number_text)}" oninput="setVal('building_number_text', this.value, false)" />
+      </div>
+
+      <div class="field ${showFootprintMatch ? '' : 'hidden'}">
+        <label class="q-label">¿Coincide la huella del edificio con el mapa base? <span class="req">*</span></label>
+        ${renderRadio('footprint_matching', 'yes_no')}
+      </div>
+
+      <div class="repeat-box ${showManualFootprint ? '' : 'hidden'}">
+        <div class="repeat-header">Huella del edificio (polígono / área manual)</div>
+        <div class="field">
+          <label class="q-label">Coordenadas del polígono (geoshape) <span class="req">*</span></label>
+          <textarea rows="2" placeholder="lat1 lon1 0 0; lat2 lon2 0 0; ..." oninput="setVal('marker', this.value, false)">${esc(state.marker)}</textarea>
+        </div>
+        <div class="field">
+          <label class="q-label">Área calculada de huella (m²)</label>
+          <input type="number" step="0.01" value="${state.marker_area}" oninput="setVal('marker_area', this.value, false)" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q-label">Uso de la edificación <span class="req">*</span></label>
+        ${renderSelect('building_use', 'building_use')}
+      </div>
+
+      <div class="field ${state.building_use === 'other' ? '' : 'hidden'}">
+        <label class="q-label">Especifique otro uso <span class="req">*</span></label>
+        <input type="text" value="${esc(state.building_use_text)}" oninput="setVal('building_use_text', this.value, false)" />
+      </div>
+
+      <div class="field">
+        <label class="q-label">Año de construcción <span class="req">*</span></label>
+        ${renderSelect('construction_Year', 'construction_Year')}
+      </div>
+
+      <div class="subsection-title">Fotografías de fachadas (obligatorias)</div>
+      <div class="grid-2">
+        <div class="field"><label class="q-label">Fachada Norte <span class="req">*</span></label>${renderPhotoUploader('north_facade_photo', 1)}</div>
+        <div class="field"><label class="q-label">Fachada Este <span class="req">*</span></label>${renderPhotoUploader('east_facade_photo', 1)}</div>
+        <div class="field"><label class="q-label">Fachada Sur <span class="req">*</span></label>${renderPhotoUploader('south_facade_photo', 1)}</div>
+        <div class="field"><label class="q-label">Fachada Oeste <span class="req">*</span></label>${renderPhotoUploader('west_facade_photo', 1)}</div>
+      </div>
+      <div class="field">
+        <label class="q-label">Notas sobre las fotografías</label>
+        <textarea rows="2" oninput="setVal('photo_notes', this.value, false)">${esc(state.photo_notes)}</textarea>
+      </div>
+
+      <div class="subsection-title">Condiciones del sitio y suelo</div>
+      <div class="field">
+        <label class="q-label">Descripción del suelo <span class="req">*</span></label>
+        ${renderRadio('soil_description', 'soil_type')}
+      </div>
+      <div class="field">
+        <label class="q-label">¿Evidencia de falla del suelo (licuación, deslizamiento, grietas)? <span class="req">*</span></label>
+        ${renderRadio('soil_failure', 'yes_no')}
+      </div>
+      <div class="field ${state.soil_failure === 'yes' ? '' : 'hidden'}">
+        <label class="q-label">Notas de falla del suelo</label>
+        <textarea rows="2" oninput="setVal('soil_failure_notes', this.value, false)">${esc(state.soil_failure_notes)}</textarea>
+        <label class="q-label" style="margin-top:8px;">Fotos falla del suelo (máx. 3)</label>
+        ${renderPhotoUploader('soil_failure_photo', 3)}
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 2: GEOMETRÍA A NIVEL DE SISTEMA ==================== -->
+  <section class="section-page ${currentStep === 1 ? 'active' : ''}">
+    <div class="card">
+      <h2 class="section-title">2. Geometría a nivel de sistema</h2>
+
+      <div class="field">
+        <label class="q-label">Sistema resistente lateral en X <span class="req">*</span></label>
+        ${renderSelect('load_resisting_system_X', 'load_resisting_system')}
+      </div>
+      <div class="field ${state.load_resisting_system_X === 'other' ? '' : 'hidden'}">
+        <label class="q-label">Especifique sistema en X <span class="req">*</span></label>
+        <input type="text" value="${esc(state.load_resisting_system_X_other)}" oninput="setVal('load_resisting_system_X_other', this.value, false)" />
+      </div>
+
+      <div class="field">
+        <label class="q-label">Sistema resistente lateral en Y <span class="req">*</span></label>
+        ${renderSelect('load_resisting_system_Y', 'load_resisting_system')}
+      </div>
+      <div class="field ${state.load_resisting_system_Y === 'other' ? '' : 'hidden'}">
+        <label class="q-label">Especifique sistema en Y <span class="req">*</span></label>
+        <input type="text" value="${esc(state.load_resisting_system_Y_other)}" oninput="setVal('load_resisting_system_Y_other', this.value, false)" />
+      </div>
+
+      <div class="field">
+        <label class="q-label">Tipo de sistema de entrepiso <span class="req">*</span></label>
+        ${renderSelect('elevated_floor', 'elevated_floor')}
+      </div>
+      <div class="field ${state.elevated_floor === 'other' ? '' : 'hidden'}">
+        <label class="q-label">Especifique entrepiso <span class="req">*</span></label>
+        <input type="text" value="${esc(state.elevated_Floor_text)}" oninput="setVal('elevated_Floor_text', this.value, false)" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="q-label">Pisos sobre rasante (1–50) <span class="req">*</span></label>
+          <input type="number" min="1" max="50" value="${state.stories_above}" onchange="setVal('stories_above', Number(this.value))" />
+        </div>
+        <div class="field">
+          <label class="q-label">Sótanos / bajo rasante (0–5) <span class="req">*</span></label>
+          <input type="number" min="0" max="5" value="${state.stories_below}" onchange="setVal('stories_below', Number(this.value))" />
+        </div>
+      </div>
+      <div class="hint">${floorHint}</div>
+
+      <div class="field">
+        <label class="q-label">¿Tiene podio / basamento? <span class="req">*</span></label>
+        ${renderRadio('podium', 'yes_no')}
+      </div>
+      <div class="repeat-box ${state.podium === 'yes' ? '' : 'hidden'}">
+        <div class="field">
+          <label class="q-label">Número de pisos del podio (1 a ${Math.max(1, state.stories_above - 1)}) <span class="req">*</span></label>
+          <input type="number" min="1" max="${Math.max(1, state.stories_above - 1)}" value="${state.podium_Story}" oninput="setVal('podium_Story', this.value, false)" />
+        </div>
+        <div class="field">
+          <label class="q-label">¿Existe junta sísmica en el podio? <span class="req">*</span></label>
+          ${renderRadio('seismic_joint', 'yes_no')}
+        </div>
+        <div class="field">
+          <label class="q-label">Sistema resistente del podio <span class="req">*</span></label>
+          ${renderSelect('podium_load_resisting_system', 'load_resisting_system')}
+        </div>
+        <div class="field ${state.podium_load_resisting_system === 'other' ? '' : 'hidden'}">
+          <label class="q-label">Especifique sistema del podio <span class="req">*</span></label>
+          <input type="text" value="${esc(state.podium_load_resisting_system_other)}" oninput="setVal('podium_load_resisting_system_other', this.value, false)" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="q-label">Altura típica de entrepiso (m) <span class="req">*</span></label>
+          <input type="number" step="0.05" min="1.5" max="15" value="${state.story_height}" oninput="setVal('story_height', this.value, false)" />
+        </div>
+        <div class="field">
+          <label class="q-label">Forma en planta <span class="req">*</span></label>
+          ${renderSelect('building_shape', 'building_shape')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q-label">Área de huella estimada (m²) <span class="req">*</span></label>
+        <input type="number" step="0.1" value="${state.footprint_Area}" oninput="setVal('footprint_Area', this.value, false)" />
+      </div>
+
+      <div class="subsection-title">Crujías y dimensiones en planta</div>
+      <div class="field">
+        <label class="q-label">Número de crujías en X (1–30) <span class="req">*</span></label>
+        <input type="number" min="1" max="30" value="${state.bays_direction_X}" onchange="setVal('bays_direction_X', Number(this.value))" />
+      </div>
+      <div class="repeat-box">
+        <div class="repeat-header">
+          <span>Longitud por crujía en X (m)</span>
+          <span>Total X: ${state.length_direction_X} m</span>
+        </div>
+        <div class="grid-2">
+          ${state.bays_length_X.map((v, i) => `
+            <div class="field" style="margin-bottom:4px;">
+              <label class="hint">Crujía X #${i+1} (m)</label>
+              <input type="number" step="0.05" min="0.5" value="${v}" onchange="updateArrayVal('bays_length_X', ${i}, Number(this.value))" />
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q-label">Número de crujías en Y (1–30) <span class="req">*</span></label>
+        <input type="number" min="1" max="30" value="${state.bays_direction_Y}" onchange="setVal('bays_direction_Y', Number(this.value))" />
+      </div>
+      <div class="repeat-box">
+        <div class="repeat-header">
+          <span>Longitud por crujía en Y (m)</span>
+          <span>Total Y: ${state.length_direction_Y} m</span>
+        </div>
+        <div class="grid-2">
+          ${state.bays_length_Y.map((v, i) => `
+            <div class="field" style="margin-bottom:4px;">
+              <label class="hint">Crujía Y #${i+1} (m)</label>
+              <input type="number" step="0.05" min="0.5" value="${v}" onchange="updateArrayVal('bays_length_Y', ${i}, Number(this.value))" />
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q-label">¿Posee núcleo rígido de concreto (ascensores/escaleras)? <span class="req">*</span></label>
+        ${renderRadio('concrete_core', 'yes_no')}
+      </div>
+
+      <div class="field">
+        <label class="q-label">¿Tiene escaleras? <span class="req">*</span></label>
+        ${renderRadio('staircases_present', 'yes_no')}
+      </div>
+      <div class="repeat-box ${state.staircases_present === 'yes' ? '' : 'hidden'}">
+        <div class="field">
+          <label class="q-label">Cantidad de núcleos de escalera (≥ 1) <span class="req">*</span></label>
+          <input type="number" min="1" value="${state.staircase_count}" oninput="setVal('staircase_count', this.value, false)" />
+        </div>
+        <div class="field">
+          <label class="q-label">Conexión de escaleras <span class="req">*</span></label>
+          ${renderRadio('staircases_connected', 'staircases_connected')}
+        </div>
+        <div class="field">
+          <label class="q-label">Geometría de escaleras <span class="req">*</span></label>
+          ${renderSelect('staircase_geometry', 'staircase_geometry')}
+        </div>
+        <div class="field ${state.staircase_geometry === 'other' ? '' : 'hidden'}">
+          <input type="text" placeholder="Especifique geometría" value="${esc(state.staircase_geometry_other)}" oninput="setVal('staircase_geometry_other', this.value, false)" />
+        </div>
+        <div class="field">
+          <label class="q-label">Material de escaleras <span class="req">*</span></label>
+          ${renderSelect('staircase_material', 'staircase_material')}
+        </div>
+        <div class="field ${state.staircase_material === 'other' ? '' : 'hidden'}">
+          <input type="text" placeholder="Especifique material" value="${esc(state.staircase_material_other)}" oninput="setVal('staircase_material_other', this.value, false)" />
+        </div>
+      </div>
+
+      <div class="subsection-title">Irregularidades y patologías globales</div>
+      <div class="field">
+        <label class="q-label">¿Piso blando (soft story)? <span class="req">*</span></label>
+        ${renderRadio('soft_story', 'yes_no')}
+      </div>
+      <div class="field ${state.soft_story === 'yes' ? '' : 'hidden'}">
+        <label class="q-label">Altura del piso blando (m) <span class="req">*</span></label>
+        <input type="number" step="0.05" value="${state.soft_story_height}" oninput="setVal('soft_story_height', this.value, false)" />
+      </div>
+      <div class="field"><label class="q-label">¿Columnas cortas (short column)? <span class="req">*</span></label>${renderRadio('short_column', 'yes_no')}</div>
+      <div class="field"><label class="q-label">¿Irregularidad torsional? <span class="req">*</span></label>${renderRadio('torsional_irregularity', 'yes_no')}</div>
+      <div class="field"><label class="q-label">¿Columnas discontinuas (apeadas)? <span class="req">*</span></label>${renderRadio('discontinuous_columns', 'yes_no')}</div>
+      <div class="field"><label class="q-label">¿Muros de corte discontinuos? <span class="req">*</span></label>${renderRadio('discontinuous_columns_sw', 'yes_no')}</div>
+      <div class="field"><label class="q-label">¿Muros estructurales discontinuos? <span class="req">*</span></label>${renderRadio('discontinuous_columns_walls', 'yes_no')}</div>
+      <div class="field"><label class="q-label">¿Diafragma discontinuo / aberturas severas? <span class="req">*</span></label>${renderRadio('discontinuous_diaphragm', 'yes_no')}</div>
+
+      <div class="field">
+        <label class="q-label">¿Golpeteo con edificios adyacentes (pounding)? <span class="req">*</span></label>
+        ${renderRadio('pounding', 'yes_no')}
+      </div>
+      <div class="repeat-box ${state.pounding === 'yes' ? '' : 'hidden'}">
+        <div class="field">
+          <label class="q-label">Tipo de golpeteo <span class="req">*</span></label>
+          ${renderRadio('pounding_type', 'pounding_type')}
+        </div>
+        <div class="field">
+          <label class="q-label">Fachada(s) afectada(s) por golpeteo <span class="req">*</span></label>
+          ${renderMultiCheck('pounding_side', 'building_side')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="q-label">Notas a nivel de sistema</label>
+        <textarea rows="2" oninput="setVal('system_level_notes', this.value, false)">${esc(state.system_level_notes)}</textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 3: GEOMETRÍA DE ELEMENTOS ==================== -->
+  <section class="section-page ${currentStep === 2 ? 'active' : ''}">
+    <div class="card">
+      <h2 class="section-title">3. Geometría de los elementos</h2>
+      <div class="hint" style="margin-bottom:10px;">${floorHint}</div>
+
+      ${renderRepeatSection('column_section', 'Secciones de Columnas (mm)', () => ({ side1: '', side2: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Lado 1 (mm)</label><input type="number" value="${item.side1}" oninput="setRepeatField('column_section',${i},'side1',this.value)" /></div>
+          <div class="field"><label class="q-label">Lado 2 (mm)</label><input type="number" value="${item.side2}" oninput="setRepeatField('column_section',${i},'side2',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('column_section',${i},'floor',this.value)" /></div>
+      `)}
+
+      ${renderRepeatSection('beam_section', 'Secciones de Vigas (mm)', () => ({ side1: '', side2: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Ancho (mm)</label><input type="number" value="${item.side1}" oninput="setRepeatField('beam_section',${i},'side1',this.value)" /></div>
+          <div class="field"><label class="q-label">Altura / Peralte (mm)</label><input type="number" value="${item.side2}" oninput="setRepeatField('beam_section',${i},'side2',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('beam_section',${i},'floor',this.value)" /></div>
+      `)}
+
+      ${renderRepeatSection('shear_wall_section', 'Muros de Corte (cm)', () => ({ thickness: '', length: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Espesor (cm)</label><input type="number" value="${item.thickness}" oninput="setRepeatField('shear_wall_section',${i},'thickness',this.value)" /></div>
+          <div class="field"><label class="q-label">Longitud (cm)</label><input type="number" value="${item.length}" oninput="setRepeatField('shear_wall_section',${i},'length',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('shear_wall_section',${i},'floor',this.value)" /></div>
+      `)}
+
+      ${renderRepeatSection('external_wall_section', 'Muros Exteriores (cm)', () => ({ type: '', thickness: '', floor: 0 }), (item, i) => `
+        <div class="field"><label class="q-label">Tipo de muro exterior</label>${renderRepeatSelect('external_wall_section', i, 'type', 'external_wall_type')}</div>
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Espesor (cm)</label><input type="number" value="${item.thickness}" oninput="setRepeatField('external_wall_section',${i},'thickness',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('external_wall_section',${i},'floor',this.value)" /></div>
+        </div>
+      `)}
+
+      ${renderRepeatSection('internal_wall_section', 'Muros Interiores (cm)', () => ({ type: '', thickness: '', floor: 0 }), (item, i) => `
+        <div class="field"><label class="q-label">Tipo de muro interior</label>${renderRepeatSelect('internal_wall_section', i, 'type', 'internal_wall_type')}</div>
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Espesor (cm)</label><input type="number" value="${item.thickness}" oninput="setRepeatField('internal_wall_section',${i},'thickness',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('internal_wall_section',${i},'floor',this.value)" /></div>
+        </div>
+      `)}
+
+      ${renderRepeatSection('slab_section', 'Losas (mm)', () => ({ thickness: '', topping_slab: 'no', topping_slab_thickness: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Espesor losa (mm)</label><input type="number" value="${item.thickness}" oninput="setRepeatField('slab_section',${i},'thickness',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('slab_section',${i},'floor',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">¿Tiene loseta / sobrepiso (topping slab)?</label>${renderRepeatSelect('slab_section', i, 'topping_slab', 'yes_no', true)}</div>
+        <div class="field ${item.topping_slab === 'yes' ? '' : 'hidden'}"><label class="q-label">Espesor loseta (mm)</label><input type="number" value="${item.topping_slab_thickness}" oninput="setRepeatField('slab_section',${i},'topping_slab_thickness',this.value)" /></div>
+      `)}
+
+      <div class="field">
+        <label class="q-label">Notas de geometría de elementos</label>
+        <textarea rows="2" oninput="setVal('geometry_notes', this.value, false)">${esc(state.geometry_notes)}</textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 4: DETALLES DEL REFUERZO ==================== -->
+  <section class="section-page ${currentStep === 3 ? 'active' : ''}">
+    <div class="card">
+      <h2 class="section-title">4. Detalles del refuerzo</h2>
+
+      <div class="subsection-title">4.1 Refuerzo en Columnas</div>
+      ${renderRepeatSection('column_long_rebar', 'Acero longitudinal en columnas', () => ({ diameter: '', count: 4, floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Diámetro barra (mm)</label><input type="number" value="${item.diameter}" oninput="setRepeatField('column_long_rebar',${i},'diameter',this.value)" /></div>
+          <div class="field"><label class="q-label">Cantidad barras (4–40)</label><input type="number" min="4" max="40" value="${item.count}" oninput="setRepeatField('column_long_rebar',${i},'count',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('column_long_rebar',${i},'floor',this.value)" /></div>
+      `)}
+
+      ${renderRepeatSection('column_stirrup_section', 'Estribos en columnas', () => ({ diameter: '', spacing: '', hook_135: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Diámetro estribo (mm)</label><input type="number" value="${item.diameter}" oninput="setRepeatField('column_stirrup_section',${i},'diameter',this.value)" /></div>
+          <div class="field"><label class="q-label">Separación (mm)</label><input type="number" value="${item.spacing}" oninput="setRepeatField('column_stirrup_section',${i},'spacing',this.value)" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label class="q-label">¿Gancho sísmico a 135°?</label>${renderRepeatSelect('column_stirrup_section', i, 'hook_135', 'yes_no_na')}</div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('column_stirrup_section',${i},'floor',this.value)" /></div>
+        </div>
+      `)}
+
+      <div class="field"><label class="q-label">Superficie de barras en columnas</label>${renderRadio('column_bar_surface', 'bar_surface')}</div>
+      <div class="field"><label class="q-label">Fotos refuerzo columnas (máx. 3)</label>${renderPhotoUploader('column_Photo', 3)}</div>
+      <div class="field"><label class="q-label">Notas refuerzo columnas</label><textarea rows="2" oninput="setVal('column_notes', this.value, false)">${esc(state.column_notes)}</textarea></div>
+
+      <div class="subsection-title">4.2 Refuerzo en Vigas</div>
+      ${renderRepeatSection('beam_long_rebar', 'Acero longitudinal en vigas', () => ({ diameter: '', count: 2, floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Diámetro barra (mm)</label><input type="number" value="${item.diameter}" oninput="setRepeatField('beam_long_rebar',${i},'diameter',this.value)" /></div>
+          <div class="field"><label class="q-label">Cantidad barras (2–30)</label><input type="number" min="2" max="30" value="${item.count}" oninput="setRepeatField('beam_long_rebar',${i},'count',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('beam_long_rebar',${i},'floor',this.value)" /></div>
+      `)}
+
+      ${renderRepeatSection('beam_stirrup_section', 'Estribos en vigas', () => ({ diameter: '', spacing: '', hook_135: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Diámetro estribo (mm)</label><input type="number" value="${item.diameter}" oninput="setRepeatField('beam_stirrup_section',${i},'diameter',this.value)" /></div>
+          <div class="field"><label class="q-label">Separación (mm)</label><input type="number" value="${item.spacing}" oninput="setRepeatField('beam_stirrup_section',${i},'spacing',this.value)" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label class="q-label">¿Gancho sísmico a 135°?</label>${renderRepeatSelect('beam_stirrup_section', i, 'hook_135', 'yes_no_na')}</div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('beam_stirrup_section',${i},'floor',this.value)" /></div>
+        </div>
+      `)}
+
+      <div class="field"><label class="q-label">Superficie de barras en vigas</label>${renderRadio('beam_bar_surface', 'bar_surface')}</div>
+      <div class="field"><label class="q-label">Fotos refuerzo vigas (máx. 3)</label>${renderPhotoUploader('beam_Photo', 3)}</div>
+
+      <div class="subsection-title">4.3 Empalmes, Nodos y Recubrimiento</div>
+      ${renderRepeatSection('lap_splices_location_section', 'Empalmes por solape', () => ({ location: '', anchorage: '', floor: 0 }), (item, i) => `
+        <div class="field"><label class="q-label">Ubicación de empalmes</label><input type="text" placeholder="Ej. base de columna / zona confinada" value="${esc(item.location)}" oninput="setRepeatField('lap_splices_location_section',${i},'location',this.value)" /></div>
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Calidad del anclaje</label>${renderRepeatSelect('lap_splices_location_section', i, 'anchorage', 'splice_anchorage')}</div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('lap_splices_location_section',${i},'floor',this.value)" /></div>
+        </div>
+      `)}
+      <div class="field"><label class="q-label">Fotos empalmes (máx. 3)</label>${renderPhotoUploader('lap_splice_photo', 3)}</div>
+
+      <div class="field"><label class="q-label">¿Evidencia de formación de rótulas plásticas? <span class="req">*</span></label>${renderRadio('plastic_hinge', 'yes_no')}</div>
+      <div class="field ${state.plastic_hinge === 'yes' ? '' : 'hidden'}">
+        <label class="q-label">Ubicación de rótulas plásticas <span class="req">*</span></label>
+        <input type="text" value="${esc(state.plastic_hinge_location)}" oninput="setVal('plastic_hinge_location', this.value, false)" />
+      </div>
+
+      ${renderRepeatSection('column_joint_detailing_section', 'Detallado de nodos viga-columna', () => ({ detailing: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Condición del nodo</label>${renderRepeatSelect('column_joint_detailing_section', i, 'detailing', 'joint_detailing')}</div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('column_joint_detailing_section',${i},'floor',this.value)" /></div>
+        </div>
+      `)}
+      <div class="field"><label class="q-label">Fotos detallado de nodos (máx. 3)</label>${renderPhotoUploader('joint_detailing_photo', 3)}</div>
+
+      ${renderRepeatSection('concrete_cover_section', 'Recubrimiento de concreto (mm)', () => ({ cover_mm: '', floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Recubrimiento medido (mm)</label><input type="number" value="${item.cover_mm}" oninput="setRepeatField('concrete_cover_section',${i},'cover_mm',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('concrete_cover_section',${i},'floor',this.value)" /></div>
+        </div>
+      `)}
+
+      <div class="field"><label class="q-label">¿Corrosión visible en el acero de refuerzo? <span class="req">*</span></label>${renderRadio('corrosion_status', 'yes_no')}</div>
+      <div class="field"><label class="q-label">Notas generales del refuerzo</label><textarea rows="2" oninput="setVal('reinforcement_notes', this.value, false)">${esc(state.reinforcement_notes)}</textarea></div>
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 5: DETALLES DE RELLENO ==================== -->
+  <section class="section-page ${currentStep === 4 ? 'active' : ''}">
+    <div class="card">
+      <h2 class="section-title">5. Detalles de relleno (tabiquería)</h2>
+
+      <div class="field">
+        <label class="q-label">Distribución en planta de paredes de relleno <span class="req">*</span></label>
+        <input type="text" placeholder="Ej. Uniforme / Irregular en fachada" value="${esc(state.walls_distribution)}" oninput="setVal('walls_distribution', this.value, false)" />
+      </div>
+      <div class="field">
+        <label class="q-label">Porcentaje aproximado de aberturas en fachadas <span class="req">*</span></label>
+        ${renderSelect('walls_opening_percentage', 'percantage')}
+      </div>
+      <div class="field">
+        <label class="q-label">¿Paredes conectadas / ancladas a los pórticos? <span class="req">*</span></label>
+        ${renderRadio('walls_connected', 'yes_no_na')}
+      </div>
+      <div class="field">
+        <label class="q-label">¿Existe junta de separación (gap) entre tabique y pórtico? <span class="req">*</span></label>
+        ${renderRadio('walls_gap', 'yes_no_na')}
+      </div>
+
+      <div class="field">
+        <label class="q-label">Material de tabiquería <span class="req">*</span></label>
+        ${renderMultiCheck('partition_material', 'partition_material')}
+      </div>
+      <div class="field ${state.partition_material.includes('brick') ? '' : 'hidden'}">
+        <label class="q-label">Espesor bloque de arcilla (mm) <span class="req">*</span></label>
+        <input type="number" value="${state.partition_brick_thickness}" oninput="setVal('partition_brick_thickness', this.value, false)" />
+      </div>
+      <div class="field ${state.partition_material.includes('cmu') ? '' : 'hidden'}">
+        <label class="q-label">Espesor bloque de concreto CMU (mm) <span class="req">*</span></label>
+        <input type="number" value="${state.partition_cmu_thickness}" oninput="setVal('partition_cmu_thickness', this.value, false)" />
+      </div>
+
+      ${renderRepeatSection('infill_coverage_section', 'Cobertura de relleno por piso (%)', () => ({ infill_bays_percentage: '', floor_infill_coverage: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">% de vanos rellenos (0–100)</label><input type="number" min="0" max="100" value="${item.infill_bays_percentage}" oninput="setRepeatField('infill_coverage_section',${i},'infill_bays_percentage',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor_infill_coverage}" oninput="setRepeatField('infill_coverage_section',${i},'floor_infill_coverage',this.value)" /></div>
+        </div>
+      `)}
+
+      <div class="field"><label class="q-label">Fotografías de paredes de relleno (máx. 3)</label>${renderPhotoUploader('walls_Photo', 3)}</div>
+      <div class="field"><label class="q-label">Notas sobre paredes de relleno</label><textarea rows="2" oninput="setVal('wall_note', this.value, false)">${esc(state.wall_note)}</textarea></div>
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 6: DETALLES DE LOS DAÑOS ==================== -->
+  <section class="section-page ${currentStep === 5 ? 'active' : ''}">
+    <div class="card">
+      <h2 class="section-title">6. Detalles de los daños</h2>
+
+      <div class="subsection-title">6.1 Severidad global por nivel (automático: ${state.stories_above} pisos)</div>
+      <div class="repeat-box">
+        ${state.damage_severity_R.map((row, idx) => `
+          <div class="grid-2" style="align-items:center;margin-bottom:6px;">
+            <div><strong>Nivel / Piso ${row.story_number}</strong></div>
+            <div>
+              <select onchange="updateSeverity(${idx}, this.value)">
+                <option value="">-- Severidad --</option>
+                ${LISTS.damage_level.map(o => `<option value="${o.name}" ${row.damage_severity===o.name?'selected':''}>${optLabel(o)}</option>`).join('')}
+              </select>
+            </div>
+          </div>`).join('')}
+      </div>
+
+      ${renderRepeatSection('column_damage_section', 'Daño en Columnas', () => ({ extent: '', type: [], floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Extensión (% columnas dañadas)</label><input type="number" min="0" max="100" value="${item.extent}" oninput="setRepeatField('column_damage_section',${i},'extent',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('column_damage_section',${i},'floor',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Tipo de daño en columnas</label>${renderRepeatMultiCheck('column_damage_section', i, 'type', 'damage_type')}</div>
+      `)}
+      <div class="field"><label class="q-label">Fotos daño en columnas (máx. 3)</label>${renderPhotoUploader('column_damage_photo', 3)}</div>
+
+      ${renderRepeatSection('beam_damage_section', 'Daño en Vigas', () => ({ count: 1, type: [], floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Cantidad vigas dañadas (≥ 1)</label><input type="number" min="1" value="${item.count}" oninput="setRepeatField('beam_damage_section',${i},'count',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('beam_damage_section',${i},'floor',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Modo de daño en vigas</label>${renderRepeatMultiCheck('beam_damage_section', i, 'type', 'beam_damage_mode')}</div>
+      `)}
+      <div class="field"><label class="q-label">Fotos daño en vigas (máx. 3)</label>${renderPhotoUploader('beam_damage_photo', 3)}</div>
+
+      ${renderRepeatSection('joint_damage_section', 'Daño en Nodos Viga-Columna', () => ({ count: 1, type: [], floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">Cantidad nodos dañados (≥ 1)</label><input type="number" min="1" value="${item.count}" oninput="setRepeatField('joint_damage_section',${i},'count',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('joint_damage_section',${i},'floor',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Tipo de daño en nodos (no combinar agrietamiento leve y severo)</label>${renderRepeatMultiCheck('joint_damage_section', i, 'type', 'joint_damage_mode')}</div>
+      `)}
+      <div class="field"><label class="q-label">Fotos daño en nodos (máx. 3)</label>${renderPhotoUploader('joint_damage_photo', 3)}</div>
+
+      ${renderRepeatSection('infill_damage_section', 'Daño en Muros de Relleno', () => ({ wall_damaged_percentage: '', walls_visible_damage: [], floor: 0 }), (item, i) => `
+        <div class="grid-2">
+          <div class="field"><label class="q-label">% muros dañados en el piso</label><input type="number" min="0" max="100" value="${item.wall_damaged_percentage}" oninput="setRepeatField('infill_damage_section',${i},'wall_damaged_percentage',this.value)" /></div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('infill_damage_section',${i},'floor',this.value)" /></div>
+        </div>
+        <div class="field"><label class="q-label">Daño visible en tabiques</label>${renderRepeatMultiCheck('infill_damage_section', i, 'walls_visible_damage', 'walls_visible_damage')}</div>
+      `)}
+      <div class="field"><label class="q-label">Fotos daño en relleno (máx. 3)</label>${renderPhotoUploader('infill_damage_photo', 3)}</div>
+
+      <div class="field">
+        <label class="q-label">¿Existe daño en diafragmas / losas? <span class="req">*</span></label>
+        ${renderRadio('diaphragm_damage_yn', 'yes_no')}
+      </div>
+      <div class="${state.diaphragm_damage_yn === 'yes' ? '' : 'hidden'}">
+        ${renderRepeatSection('diaphragm_damage_section', 'Detalle de daño en diafragma', () => ({ extent: '', type: [], floor: 0 }), (item, i) => `
+          <div class="grid-2">
+            <div class="field"><label class="q-label">Extensión (%)</label><input type="number" min="0" max="100" value="${item.extent}" oninput="setRepeatField('diaphragm_damage_section',${i},'extent',this.value)" /></div>
+            <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('diaphragm_damage_section',${i},'floor',this.value)" /></div>
+          </div>
+          <div class="field"><label class="q-label">Tipo de daño en diafragma</label>${renderRepeatMultiCheck('diaphragm_damage_section', i, 'type', 'diaphragm_damage')}</div>
+        `)}
+        <div class="field"><label class="q-label">Fotos daño en diafragma (OBLIGATORIO si hay daño, máx. 3) <span class="req">*</span></label>${renderPhotoUploader('diaphragm_damage_photo', 3)}</div>
+      </div>
+
+      <div class="subsection-title">6.2 Deriva residual, Cimentación y Mecanismo de Fallo</div>
+      <div class="field"><label class="q-label">¿Deriva / inclinación residual visible? <span class="req">*</span></label>${renderRadio('residual_drift', 'yes_no')}</div>
+      <div class="${state.residual_drift === 'yes' ? '' : 'hidden'}">
+        ${renderRepeatSection('residual_drift_section', 'Medición de deriva residual (%)', () => ({ drift_x: '', drift_y: '', floor: 0 }), (item, i) => `
+          <div class="grid-2">
+            <div class="field"><label class="q-label">Deriva X (0–20%)</label><input type="number" step="0.1" min="0" max="20" value="${item.drift_x}" oninput="setRepeatField('residual_drift_section',${i},'drift_x',this.value)" /></div>
+            <div class="field"><label class="q-label">Deriva Y (0–20%)</label><input type="number" step="0.1" min="0" max="20" value="${item.drift_y}" oninput="setRepeatField('residual_drift_section',${i},'drift_y',this.value)" /></div>
+          </div>
+          <div class="field"><label class="q-label">Piso</label><input type="number" min="${minF}" max="${maxF}" value="${item.floor}" oninput="setRepeatField('residual_drift_section',${i},'floor',this.value)" /></div>
+        `)}
+        <div class="field"><label class="q-label">Notas deriva residual</label><textarea rows="2" oninput="setVal('residual_drift_notes', this.value, false)">${esc(state.residual_drift_notes)}</textarea></div>
+      </div>
+
+      <div class="field"><label class="q-label">¿Rotación residual en planta? <span class="req">*</span></label>${renderRadio('residual_rotation', 'yes_no')}</div>
+      <div class="field ${state.residual_rotation === 'yes' ? '' : 'hidden'}"><label class="q-label">Notas rotación residual</label><textarea rows="2" oninput="setVal('residual_rotation_notes', this.value, false)">${esc(state.residual_rotation_notes)}</textarea></div>
+
+      <div class="field"><label class="q-label">¿Daño visible en cimentación? <span class="req">*</span></label>${renderRadio('foundation_damage', 'yes_no')}</div>
+      <div class="field ${state.foundation_damage === 'yes' ? '' : 'hidden'}"><label class="q-label">Notas daño en cimentación</label><textarea rows="2" oninput="setVal('foundation_damage_notes', this.value, false)">${esc(state.foundation_damage_notes)}</textarea></div>
+
+      <div class="field"><label class="q-label">¿Asentamiento del edificio? <span class="req">*</span></label>${renderRadio('settlement', 'yes_no')}</div>
+      <div class="repeat-box ${state.settlement === 'yes' ? '' : 'hidden'}">
+        <div class="field"><label class="q-label">¿Asentamiento diferencial?</label>${renderRadio('settlement_differential', 'yes_no')}</div>
+        <div class="field"><label class="q-label">¿Asentamiento uniforme?</label>${renderRadio('settlement_uniform', 'yes_no')}</div>
+        <div class="field"><label class="q-label">¿Rotación / volcamiento de cimentación?</label>${renderRadio('foundation_rotation', 'yes_no')}</div>
+        <div class="field"><label class="q-label">Asentamiento estimado (mm)</label><input type="number" value="${state.settlement_estimate}" oninput="setVal('settlement_estimate', this.value, false)" /></div>
+        <div class="field"><label class="q-label">Notas de asentamiento</label><textarea rows="2" oninput="setVal('settlement_notes', this.value, false)">${esc(state.settlement_notes)}</textarea></div>
+      </div>
+
+      <div class="field"><label class="q-label">Notas del mecanismo de fallo observado <span class="req">*</span></label><textarea rows="3" oninput="setVal('failure_mechanism_notes', this.value, false)">${esc(state.failure_mechanism_notes)}</textarea></div>
+      <div class="field"><label class="q-label">Fotos del mecanismo de fallo (máx. 3)</label>${renderPhotoUploader('failure_mechanism_photo', 3)}</div>
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 7: CROQUIS ==================== -->
+  <section class="section-page ${currentStep === 6 ? 'active' : ''}">
+    <div class="card">
+      <h2 class="section-title">7. Croquis estructurales</h2>
+
+      <div class="subsection-title">7.1 Croquis de planta típica (ejes X e Y — máx. 10)</div>
+      <div class="sketch-pad">
+        <canvas id="canvasPlan" class="draw-canvas" width="760" height="260"></canvas>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearCanvas('canvasPlan')">Limpiar pizarra</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveCanvasToList('canvasPlan', 'floor_plan_sketch', 10)">Guardar croquis de planta</button>
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label class="q-label">O subir imagen de croquis de planta (máx. 10)</label>
+        ${renderPhotoUploader('floor_plan_sketch', 10)}
+      </div>
+
+      <div class="subsection-title">7.2 Croquis de elevación típica y refuerzo (máx. 4)</div>
+      <div class="sketch-pad">
+        <canvas id="canvasElev" class="draw-canvas" width="760" height="260"></canvas>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearCanvas('canvasElev')">Limpiar pizarra</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveCanvasToList('canvasElev', 'elevation_sketch', 4)">Guardar croquis de elevación</button>
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label class="q-label">O subir imagen de croquis de elevación (máx. 4)</label>
+        ${renderPhotoUploader('elevation_sketch', 4)}
+      </div>
+
+      <div class="subsection-title">Control y Post-procesamiento (XForm Metadata)</div>
+      <div class="field">
+        <label class="q-label">Datos de filtro (developer_Remarks)</label>
+        <input type="text" value="${esc(state.developer_Remarks)}" oninput="setVal('developer_Remarks', this.value, false)" />
+      </div>
+      <div class="field">
+        <label class="q-label">Automation_Processed (automation)</label>
+        <input type="text" value="${esc(state.automation)}" oninput="setVal('automation', this.value, false)" />
+      </div>
+      <div class="hint">
+        ID Instancia: <code>${state.meta.instanceID}</code> | Duración: <strong>${state.meta.survey_duration_min} min</strong>
+      </div>
+    </div>
+  </section>
+  `;
+
+  if (currentStep === 6) {
+    initCanvas('canvasPlan');
+    initCanvas('canvasElev');
+  }
+}
+
+/* ============================================================================
+   5. HELPERS DE REPETICIONES, ESTADO, GPS, FOTOS Y CANVAS
+   ============================================================================ */
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function getByPath(obj, path) {
+  return path.split('.').reduce((acc, k) => acc && acc[k], obj);
+}
+
+function setVal(path, val, rerender = true) {
+  const parts = path.split('.');
+  let cur = state;
+  for (let i = 0; i < parts.length - 1; i++) cur = cur[parts[i]];
+  cur[parts[parts.length - 1]] = val;
+  saveDraft();
+  if (rerender) renderAll();
+}
+
+function updateArrayVal(arrName, idx, val) {
+  state[arrName][idx] = val;
+  saveDraft();
+  renderAll();
+}
+
+function updateSeverity(idx, val) {
+  state.damage_severity_R[idx].damage_severity = val;
+  saveDraft();
+}
+
+function toggleMulti(path, val, checked) {
+  const arr = getByPath(state, path);
+  const idx = arr.indexOf(val);
+  if (checked && idx === -1) arr.push(val);
+  if (!checked && idx !== -1) arr.splice(idx, 1);
+  saveDraft();
+  renderAll();
+}
+
+function renderRepeatSection(key, title, factoryFn, rowRenderer) {
+  const list = state[key] || [];
+  window.__factories = window.__factories || {};
+  window.__factories[key] = factoryFn;
+  return `
+    <div class="repeat-box">
+      <div class="repeat-header">
+        <span>${title} (${list.length})</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="addRepeat('${key}')">+ Agregar</button>
+      </div>
+      ${list.map((item, i) => `
+        <div class="repeat-item">
+          <div class="repeat-item-head">
+            <span>Registro #${i + 1}</span>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeRepeat('${key}', ${i})">Eliminar</button>
+          </div>
+          ${rowRenderer(item, i)}
+        </div>`).join('')}
+    </div>`;
+}
+
+function addRepeat(key) {
+  state[key].push(window.__factories[key]());
+  saveDraft();
+  renderAll();
+}
+
+function removeRepeat(key, idx) {
+  state[key].splice(idx, 1);
+  saveDraft();
+  renderAll();
+}
+
+function setRepeatField(key, idx, field, val, rerender = false) {
+  state[key][idx][field] = val;
+  saveDraft();
+  if (rerender) renderAll();
+}
+
+function renderRepeatSelect(key, idx, field, listKey, rerender = false) {
+  const val = state[key][idx][field] || '';
+  return `<select onchange="setRepeatField('${key}',${idx},'${field}',this.value,${rerender})">
+    <option value="">-- Seleccione --</option>
+    ${(LISTS[listKey] || []).map(o => `<option value="${o.name}" ${val===o.name?'selected':''}>${optLabel(o)}</option>`).join('')}
+  </select>`;
+}
+
+function renderRepeatMultiCheck(key, idx, field, listKey) {
+  const arr = state[key][idx][field] || [];
+  return `<div class="check-group">` +
+    (LISTS[listKey] || []).map(o => `
+      <label class="opt-item">
+        <input type="checkbox" ${arr.includes(o.name) ? 'checked' : ''}
+          onchange="toggleRepeatMulti('${key}',${idx},'${field}','${o.name}',this.checked)" />
+        <span>${optLabel(o)}</span>
+      </label>`).join('') + `</div>`;
+}
+
+function toggleRepeatMulti(key, idx, field, val, checked) {
+  const arr = state[key][idx][field];
+  // Validación del XForm: en nodos no mezclar cracking_minor y cracking_severe; en relleno no mezclar 'none' con daños
+  if (checked && key === 'joint_damage_section') {
+    if (val === 'cracking_minor') {
+      const i = arr.indexOf('cracking_severe'); if (i !== -1) arr.splice(i, 1);
+    } else if (val === 'cracking_severe') {
+      const i = arr.indexOf('cracking_minor'); if (i !== -1) arr.splice(i, 1);
+    }
+  }
+  if (checked && key === 'infill_damage_section') {
+    if (val === 'none') arr.length = 0;
+    else { const i = arr.indexOf('none'); if (i !== -1) arr.splice(i, 1); }
+  }
+  const pos = arr.indexOf(val);
+  if (checked && pos === -1) arr.push(val);
+  if (!checked && pos !== -1) arr.splice(pos, 1);
+  saveDraft();
+  renderAll();
+}
+
+function captureGPS() {
+  if (!navigator.geolocation) return alert('Geolocalización no soportada en este navegador.');
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      state.location = {
+        lat: pos.coords.latitude.toFixed(6),
+        lon: pos.coords.longitude.toFixed(6),
+        alt: pos.coords.altitude ? pos.coords.altitude.toFixed(1) : '0',
+        accuracy: pos.coords.accuracy.toFixed(1)
+      };
+      saveDraft();
+      renderAll();
+    },
+    err => alert('Error GPS: ' + err.message),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  );
+}
+
+function handlePhotos(ev, path, maxCount) {
+  const files = Array.from(ev.target.files || []);
+  const arr = getByPath(state, path);
+  files.slice(0, maxCount - arr.length).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      arr.push(e.target.result);
+      saveDraft();
+      renderAll();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removePhoto(path, idx) {
+  getByPath(state, path).splice(idx, 1);
+  saveDraft();
+  renderAll();
+}
+
+/* Canvas para Croquis */
+function initCanvas(id) {
+  const canvas = document.getElementById(id);
+  if (!canvas || canvas.dataset.ready) return;
+  canvas.dataset.ready = '1';
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#003366';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  let drawing = false;
+
+  const getPos = e => {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
+    };
+  };
+
+  const start = e => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); };
+  const move = e => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); };
+  const end = () => { drawing = false; };
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove', move, { passive: false });
+  canvas.addEventListener('touchend', end);
+}
+
+function clearCanvas(id) {
+  const c = document.getElementById(id);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+}
+
+function saveCanvasToList(canvasId, targetField, maxCount) {
+  if (state[targetField].length >= maxCount) return alert(`Máximo ${maxCount} croquis permitidos.`);
+  const dataUrl = document.getElementById(canvasId).toDataURL('image/png');
+  state[targetField].push(dataUrl);
+  clearCanvas(canvasId);
+  saveDraft();
+  renderAll();
+}
+
+/* ============================================================================
+   6. NAVEGACIÓN, INDEXEDDB Y EXPORTACIÓN OFFLINE
+   ============================================================================ */
+function goStep(idx) {
+  currentStep = Math.max(0, Math.min(STEPS.length - 1, idx));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderAll();
+}
+
+function changeStep(delta) {
+  if (currentStep === STEPS.length - 1 && delta > 0) {
+    saveRecordToDB();
+    return;
+  }
+  goStep(currentStep + delta);
+}
+
+function toggleLang() {
+  LANG = LANG === 'es' ? 'en' : 'es';
+  renderAll();
+}
+
+/* IndexedDB Storage */
+const DB_NAME = 'VEN_Brown_Assessment_DB';
+const STORE_NAME = 'assessments';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'meta.instanceID' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function saveDraft() {
+  localStorage.setItem('ven_brown_active_draft', JSON.stringify(state));
+}
+
+async function saveRecordToDB() {
+  state.meta.end_time = new Date().toISOString();
+  recalculateDerived();
+  const db = await openDB();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  tx.objectStore(STORE_NAME).put(state);
+  tx.oncomplete = () => {
+    updateRecordsCount();
+    alert('Evaluación guardada correctamente en IndexedDB local.');
+  };
+}
+
+async function updateRecordsCount() {
+  const db = await openDB();
+  const tx = db.transaction(STORE_NAME, 'readonly');
+  const req = tx.objectStore(STORE_NAME).count();
+  req.onsuccess = () => { document.getElementById('recCount').textContent = req.result; };
+}
+
+async function openRecordsModal() {
+  const db = await openDB();
+  const tx = db.transaction(STORE_NAME, 'readonly');
+  const req = tx.objectStore(STORE_NAME).getAll();
+  req.onsuccess = () => {
+    const rows = req.result || [];
+    document.getElementById('recordsList').innerHTML = rows.length ? rows.map(r => `
+      <div class="repeat-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <strong>${r.locality || 'Sin localidad'}</strong> · ${r.building_key || r.building_number_text || 'S/N'}<br/>
+          <span class="hint">${r.dateAssessment} · ${r.meta.instanceID}</span>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="btn btn-primary btn-sm" onclick="loadRecord('${r.meta.instanceID}')">Abrir</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.meta.instanceID}')">Borrar</button>
+        </div>
+      </div>`).join('') : '<p class="hint">No hay evaluaciones guardadas aún.</p>';
+    document.getElementById('recordsModal').classList.add('open');
+  };
+}
+
+async function loadRecord(id) {
+  const db = await openDB();
+  const tx = db.transaction(STORE_NAME, 'readonly');
+  const req = tx.objectStore(STORE_NAME).get(id);
+  req.onsuccess = () => {
+    if (req.result) {
+      state = req.result;
+      saveDraft();
+      closeModal('recordsModal');
+      renderAll();
+    }
+  };
+}
+
+async function deleteRecord(id) {
+  if (!confirm('¿Eliminar este registro permanentemente?')) return;
+  const db = await openDB();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  tx.objectStore(STORE_NAME).delete(id);
+  tx.oncomplete = () => { updateRecordsCount(); openRecordsModal(); };
+}
+
+function newRecord() {
+  if (!confirm('¿Iniciar una nueva evaluación en blanco?')) return;
+  state = createEmptyForm();
+  currentStep = 0;
+  saveDraft();
+  renderAll();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openCsvModal() { document.getElementById('csvModal').classList.add('open'); }
+
+function importCatalogCsv(ev, type) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split(/\r?\n/).filter(Boolean);
+    const headers = lines[0].split(',').map(h => h.trim());
+    catalogs[type] = lines.slice(1).map(line => {
+      const cols = line.split(',');
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = (cols[i] || '').trim());
+      return obj;
+    });
+    localStorage.setItem('ven_brown_catalogs', JSON.stringify(catalogs));
+    document.getElementById('blockCatStatus').textContent = `Cargados: ${catalogs.blocks.length} bloques`;
+    document.getElementById('buildingCatStatus').textContent = `Cargados: ${catalogs.buildings.length} edificios`;
+    renderAll();
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function exportCurrentJSON() {
+  state.meta.end_time = new Date().toISOString();
+  recalculateDerived();
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const code = state.building_key || state.building_number_text || state.locality || 'sin_codigo';
+  a.download = `VEN_Brown_${code}_${state.dateAssessment}.json`;
+  a.click();
+}
+
+async function exportAllBundle() {
+  const db = await openDB();
+  const tx = db.transaction(STORE_NAME, 'readonly');
+  const req = tx.objectStore(STORE_NAME).getAll();
+  req.onsuccess = () => {
+    const blob = new Blob([JSON.stringify(req.result, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `VEN_Brown_Respaldo_Completo_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  };
+}
+
+/* Inicialización */
+(function init() {
+  try {
+    const savedCat = JSON.parse(localStorage.getItem('ven_brown_catalogs') || 'null');
+    if (savedCat) {
+      catalogs = savedCat;
+      document.getElementById('blockCatStatus').textContent = `Cargados: ${catalogs.blocks.length} bloques`;
+      document.getElementById('buildingCatStatus').textContent = `Cargados: ${catalogs.buildings.length} edificios`;
+    }
+    const draft = JSON.parse(localStorage.getItem('ven_brown_active_draft') || 'null');
+    if (draft && draft.meta) state = draft;
+  } catch (e) {}
+  updateRecordsCount();
+  renderAll();
+})();
+</script>
+</body>
+</html>
