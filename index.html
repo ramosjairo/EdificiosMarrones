@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#003366" />
   <title>Not Repairable Building Survey — VEN-Brown v3.0</title>
+  <script src="./jszip.min.js"></script>
+  <script>
+    if (typeof JSZip === 'undefined') {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      document.head.appendChild(s);
+    }
+  </script>
   <style>
     :root {
       --primary: #003366;
@@ -72,6 +80,7 @@
     .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
     .btn-sm { padding: 4px 8px; font-size: 0.76rem; }
 
     .stepper {
@@ -423,6 +432,7 @@
     <button class="btn btn-light btn-sm" onclick="openRecordsModal()">Registros (<span id="recCount">0</span>)</button>
     <button class="btn btn-light btn-sm" onclick="openCsvModal()">Cargar CSV</button>
     <button class="btn btn-success btn-sm" onclick="exportCurrentJSON()">Exportar JSON</button>
+    <button class="btn btn-accent btn-sm" onclick="exportCurrentZip()">Exportar ZIP (JSON + JPG)</button>
     <button class="btn btn-light btn-sm" onclick="exportAllBundle()">Respaldo</button>
   </div>
 </header>
@@ -504,6 +514,27 @@
 
 <script>
 let LANG = 'es';
+
+const IMAGE_FIELDS = [
+  'north_facade_photo',
+  'east_facade_photo',
+  'south_facade_photo',
+  'west_facade_photo',
+  'soil_failure_photo',
+  'column_Photo',
+  'beam_Photo',
+  'lap_splice_photo',
+  'joint_detailing_photo',
+  'walls_Photo',
+  'column_damage_photo',
+  'beam_damage_photo',
+  'joint_damage_photo',
+  'infill_damage_photo',
+  'diaphragm_damage_photo',
+  'failure_mechanism_photo',
+  'floor_plan_sketch',
+  'elevation_sketch'
+];
 
 const REBAR_PRESETS = [
   { mm: '10', exactMm: '9.5', label: '3/8" (9.5 mm → 10 mm)' },
@@ -2219,12 +2250,75 @@ function importCatalogCsv(ev, type) {
   };
   reader.readAsText(file, 'utf-8');
 }
+function getExportBaseName() {
+  const code = state.building_key || state.building_number_text || state.locality || 'sin_codigo';
+  return `VEN_Brown_${code}_${state.dateAssessment}`;
+}
 function exportCurrentJSON() {
   state.meta.end_time = new Date().toISOString(); recalculateDerived();
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  const code = state.building_key || state.building_number_text || state.locality || 'sin_codigo';
-  a.download = `VEN_Brown_${code}_${state.dateAssessment}.json`; a.click();
+  a.download = `${getExportBaseName()}.json`; a.click();
+}
+function dataUrlToJpgBlob(dataUrl, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || img.width || 800;
+      canvas.height = img.naturalHeight || img.height || 600;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('No se pudo convertir una imagen a JPG.'));
+      }, 'image/jpeg', quality);
+    };
+    img.onerror = () => reject(new Error('No se pudo cargar una imagen para convertir a JPG.'));
+    img.src = dataUrl;
+  });
+}
+async function exportCurrentZip() {
+  if (typeof JSZip === 'undefined') {
+    alert('No se encontró JSZip en el entorno actual. Coloca jszip.min.js junto a index.html para exportar ZIP sin conexión.');
+    return;
+  }
+  state.meta.end_time = new Date().toISOString();
+  recalculateDerived();
+
+  const zip = new JSZip();
+  const imgFolder = zip.folder('imagenes');
+  const exportObj = JSON.parse(JSON.stringify(state));
+
+  for (const field of IMAGE_FIELDS) {
+    const list = state[field];
+    if (!Array.isArray(list) || !list.length) continue;
+    const relPaths = [];
+    for (let i = 0; i < list.length; i++) {
+      const src = list[i];
+      if (!src || typeof src !== 'string') continue;
+      const fileName = `${field}_${i + 1}.jpg`;
+      if (src.startsWith('data:image/')) {
+        const jpgBlob = await dataUrlToJpgBlob(src, 0.85);
+        imgFolder.file(fileName, jpgBlob);
+        relPaths.push(`imagenes/${fileName}`);
+      } else {
+        relPaths.push(src);
+      }
+    }
+    exportObj[field] = relPaths;
+  }
+
+  const baseName = getExportBaseName();
+  zip.file(`${baseName}.json`, JSON.stringify(exportObj, null, 2));
+
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(zipBlob);
+  a.download = `${baseName}.zip`;
+  a.click();
 }
 async function exportAllBundle() {
   const db = await openDB();
