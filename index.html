@@ -1214,8 +1214,8 @@ function hydrateLegacyIntoIntegratedIfNeeded(data) {
       return {
         side1: sec.side1 ?? '',
         side2: sec.side2 ?? '',
-        long_diameter: ceilDiameterMm(rebar.diameter) || '',
         long_count: rebar.count ?? 4,
+        long_diameter: ceilDiameterMm(rebar.diameter) || '',
         rebar_groups: groups,
         stirrup_diameter: ceilDiameterMm(stir.diameter) || '',
         stirrup_spacing: stir.spacing ?? '',
@@ -1246,8 +1246,8 @@ function hydrateLegacyIntoIntegratedIfNeeded(data) {
       return {
         side1: sec.side1 ?? '',
         side2: sec.side2 ?? '',
-        long_diameter: ceilDiameterMm(rebar.diameter) || '',
         long_count: rebar.count ?? 2,
+        long_diameter: ceilDiameterMm(rebar.diameter) || '',
         rebar_groups: groups,
         stirrup_diameter: ceilDiameterMm(stir.diameter) || '',
         stirrup_spacing: stir.spacing ?? '',
@@ -1368,7 +1368,6 @@ function normalizeSurvey123PayloadToState(raw) {
     next.bays_length_Y = src.bays_direction_Y_length.map(y => Number(y?.bays_length_Y ?? y) || 0);
   }
 
-  // Reconstrucción de columnas integradas desde arreglos Survey123
   const sColSec = (src.column_section || []).filter(r => !isEmptyOrNullRecord(r));
   const sColNum = (src.column_l_bars_number_section || []).filter(r => !isEmptyOrNullRecord(r));
   const sColDia = (src.column_l_bars_diameter_section || []).filter(r => !isEmptyOrNullRecord(r));
@@ -1379,35 +1378,57 @@ function normalizeSurvey123PayloadToState(raw) {
   const sCover = (src.concrete_cover_section || []).filter(r => !isEmptyOrNullRecord(r));
 
   if (sColSec.length) {
-    next.column_elements = sColSec.map((sec, idx) => {
-      const fl = sec.floor_number_column ?? sec.floor ?? 0;
-      const numRow = sColNum[idx] || sColNum.find(r => r.floor_l_bars_number === fl) || {};
-      const diaRow = sColDia[idx] || sColDia.find(r => r.floor_l_bars_diameter === fl) || {};
-      const stDiaRow = sColStDia[idx] || sColStDia.find(r => r.floor_column_stirrups_diameter === fl) || {};
-      const stSpRow = sColStSp[idx] || sColStSp.find(r => r.floor_column_stirrups_spacing === fl) || {};
-      const hookRow = sColHook[idx] || sColHook.find(r => r.floor_column_hook_135 === fl) || {};
-      const jointRow = sColJoint.find(r => r.floor_column_joint_detailing === fl) || {};
-      const covRow = sCover.find(r => r.floor_concrete_cover === fl) || {};
+    const colFloorCounter = {};
+    next.column_elements = sColSec.map((sec) => {
+      const fl = Number(sec.floor_number_column ?? sec.floor ?? 0);
+      const occIdx = colFloorCounter[fl] || 0;
+      colFloorCounter[fl] = occIdx + 1;
 
-      const cNum = numRow.column_l_bars_number ?? numRow.count ?? 4;
-      const cDia = ceilDiameterMm(diaRow.column_l_bars_diameter ?? diaRow.diameter) || '13';
+      const secsInFloor = sColSec.filter(r => Number(r.floor_number_column ?? r.floor ?? 0) === fl);
+      const numsInFloor = sColNum.filter(r => Number(r.floor_l_bars_number ?? r.floor ?? 0) === fl);
+      const diasInFloor = sColDia.filter(r => Number(r.floor_l_bars_diameter ?? r.floor ?? 0) === fl);
+      const stDiasInFloor = sColStDia.filter(r => Number(r.floor_column_stirrups_diameter ?? r.floor ?? 0) === fl);
+      const stSpsInFloor = sColStSp.filter(r => Number(r.floor_column_stirrups_spacing ?? r.floor ?? 0) === fl);
+      const hooksInFloor = sColHook.filter(r => Number(r.floor_column_hook_135 ?? r.floor ?? 0) === fl);
+      const jointsInFloor = sColJoint.filter(r => Number(r.floor_column_joint_detailing ?? r.floor ?? 0) === fl);
+      const covRow = sCover.find(r => Number(r.floor_concrete_cover ?? r.floor ?? 0) === fl) || {};
+
+      const totalBarPairs = Math.max(numsInFloor.length, diasInFloor.length);
+      const pairsPerSec = secsInFloor.length > 0 ? Math.ceil(totalBarPairs / secsInFloor.length) : totalBarPairs;
+      const startPair = occIdx * pairsPerSec;
+      const endPair = Math.min(totalBarPairs, startPair + pairsPerSec);
+
+      const groups = [];
+      for (let k = startPair; k < endPair; k++) {
+        const cNum = numsInFloor[k]?.column_l_bars_number ?? numsInFloor[k]?.count ?? 4;
+        const cDia = ceilDiameterMm(diasInFloor[k]?.column_l_bars_diameter ?? diasInFloor[k]?.diameter) || '13';
+        groups.push({ count: cNum, diameter: cDia });
+      }
+      if (!groups.length) {
+        groups.push({ count: 4, diameter: '13' });
+      }
+
+      const stDiaRow = stDiasInFloor[occIdx] || stDiasInFloor[0] || {};
+      const stSpRow = stSpsInFloor[occIdx] || stSpsInFloor[0] || {};
+      const hookRow = hooksInFloor[occIdx] || hooksInFloor[0] || {};
+      const jointRow = jointsInFloor[occIdx] || jointsInFloor[0] || {};
+
       return {
         side1: sec.column_section_side1 ?? sec.side1 ?? '',
         side2: sec.column_section_side2 ?? sec.side2 ?? '',
-        long_count: cNum,
-        long_diameter: cDia,
-        rebar_groups: [{ count: cNum, diameter: cDia }],
+        long_count: groups[0].count,
+        long_diameter: groups[0].diameter,
+        rebar_groups: groups,
         stirrup_diameter: ceilDiameterMm(stDiaRow.column_stirrups_diameter ?? stDiaRow.diameter) || '10',
         stirrup_spacing: stSpRow.column_stirrups_spacing ?? stSpRow.spacing ?? '',
         hook_135: hookRow.column_hook_135 ?? hookRow.hook_135 ?? '',
         cover_mm: covRow.concrete_cover ?? covRow.cover_mm ?? '',
         joint_detailing: jointRow.column_joint_detailing ?? jointRow.detailing ?? '',
-        floor: Number(fl) || 0
+        floor: fl
       };
     });
   }
 
-  // Reconstrucción de vigas integradas desde arreglos Survey123
   const sBeamSec = (src.beam_section || []).filter(r => !isEmptyOrNullRecord(r));
   const sBeamNum = (src.beam_l_bars_number_section || []).filter(r => !isEmptyOrNullRecord(r));
   const sBeamDia = (src.beam_l_bars_diameter_section || []).filter(r => !isEmptyOrNullRecord(r));
@@ -1416,28 +1437,50 @@ function normalizeSurvey123PayloadToState(raw) {
   const sBeamHook = (src.beam_hook_135_section || []).filter(r => !isEmptyOrNullRecord(r));
 
   if (sBeamSec.length) {
-    next.beam_elements = sBeamSec.map((sec, idx) => {
-      const fl = sec.floor_number_beam ?? sec.floor ?? 0;
-      const numRow = sBeamNum[idx] || sBeamNum.find(r => r.floor_beam_l_bars_number === fl) || {};
-      const diaRow = sBeamDia[idx] || sBeamDia.find(r => r.floor_beam_l_bars_diameter === fl) || {};
-      const stDiaRow = sBeamStDia[idx] || sBeamStDia.find(r => r.floor_beam_stirrups_diameter === fl) || {};
-      const stSpRow = sBeamStSp[idx] || sBeamStSp.find(r => r.floor_beam_stirrups_spacing === fl) || {};
-      const hookRow = sBeamHook[idx] || sBeamHook.find(r => r.floor_beam_hook_135 === fl) || {};
-      const covRow = sCover.find(r => r.floor_concrete_cover === fl) || {};
+    const beamFloorCounter = {};
+    next.beam_elements = sBeamSec.map((sec) => {
+      const fl = Number(sec.floor_number_beam ?? sec.floor ?? 0);
+      const occIdx = beamFloorCounter[fl] || 0;
+      beamFloorCounter[fl] = occIdx + 1;
 
-      const bNum = numRow.beam_l_bars_number ?? numRow.count ?? 2;
-      const bDia = ceilDiameterMm(diaRow.beam_l_bars_diameter ?? diaRow.diameter) || '13';
+      const secsInFloor = sBeamSec.filter(r => Number(r.floor_number_beam ?? r.floor ?? 0) === fl);
+      const numsInFloor = sBeamNum.filter(r => Number(r.floor_beam_l_bars_number ?? r.floor ?? 0) === fl);
+      const diasInFloor = sBeamDia.filter(r => Number(r.floor_beam_l_bars_diameter ?? r.floor ?? 0) === fl);
+      const stDiasInFloor = sBeamStDia.filter(r => Number(r.floor_beam_stirrups_diameter ?? r.floor ?? 0) === fl);
+      const stSpsInFloor = sBeamStSp.filter(r => Number(r.floor_beam_stirrups_spacing ?? r.floor ?? 0) === fl);
+      const hooksInFloor = sBeamHook.filter(r => Number(r.floor_beam_hook_135 ?? r.floor ?? 0) === fl);
+      const covRow = sCover.find(r => Number(r.floor_concrete_cover ?? r.floor ?? 0) === fl) || {};
+
+      const totalBarPairs = Math.max(numsInFloor.length, diasInFloor.length);
+      const pairsPerSec = secsInFloor.length > 0 ? Math.ceil(totalBarPairs / secsInFloor.length) : totalBarPairs;
+      const startPair = occIdx * pairsPerSec;
+      const endPair = Math.min(totalBarPairs, startPair + pairsPerSec);
+
+      const groups = [];
+      for (let k = startPair; k < endPair; k++) {
+        const bNum = numsInFloor[k]?.beam_l_bars_number ?? numsInFloor[k]?.count ?? 2;
+        const bDia = ceilDiameterMm(diasInFloor[k]?.beam_l_bars_diameter ?? diasInFloor[k]?.diameter) || '13';
+        groups.push({ count: bNum, diameter: bDia });
+      }
+      if (!groups.length) {
+        groups.push({ count: 2, diameter: '13' });
+      }
+
+      const stDiaRow = stDiasInFloor[occIdx] || stDiasInFloor[0] || {};
+      const stSpRow = stSpsInFloor[occIdx] || stSpsInFloor[0] || {};
+      const hookRow = hooksInFloor[occIdx] || hooksInFloor[0] || {};
+
       return {
         side1: sec.beam_section_side1 ?? sec.side1 ?? '',
         side2: sec.beam_section_side2 ?? sec.side2 ?? '',
-        long_count: bNum,
-        long_diameter: bDia,
-        rebar_groups: [{ count: bNum, diameter: bDia }],
+        long_count: groups[0].count,
+        long_diameter: groups[0].diameter,
+        rebar_groups: groups,
         stirrup_diameter: ceilDiameterMm(stDiaRow.beam_stirrups_diameter ?? stDiaRow.diameter) || '10',
         stirrup_spacing: stSpRow.beam_stirrups_spacing ?? stSpRow.spacing ?? '',
         hook_135: hookRow.beam_hook_135 ?? hookRow.hook_135 ?? '',
         cover_mm: covRow.concrete_cover ?? covRow.cover_mm ?? '',
-        floor: Number(fl) || 0
+        floor: fl
       };
     });
   }
@@ -1584,7 +1627,6 @@ function formatPhotosForSurvey123(list, fieldName, zipImageMap) {
         zipImageMap.push({ fileName, dataUrl: entry });
       }
     } else {
-      // Preserva nombres de archivo existentes (p. ej. north_facade_photo-20261202-143126.jpg)
       const cleanName = entry.replace(/^imagenes\//, '').trim();
       if (cleanName) names.push(cleanName);
     }
@@ -1864,9 +1906,7 @@ function buildSurvey123Payload(zipImageMap = null) {
       )
     : [];
 
-  // Ordenado explícito según las 6 pestañas de la PWA
   const orderedAssessment = {
-    /* --- PESTAÑA 1: IDENTIFICACIÓN Y UBICACIÓN --- */
     dateAssessment: dateMs,
     start_time: startMs,
     end_time: endMs,
@@ -1907,7 +1947,6 @@ function buildSurvey123Payload(zipImageMap = null) {
     soil_failure_notes: state.soil_failure_notes || '',
     soil_failure_photo: formatPhotosForSurvey123(state.soil_failure_photo, 'soil_failure_photo', zipImageMap),
 
-    /* --- PESTAÑA 2: GEOMETRÍA A NIVEL DE SISTEMA --- */
     load_resisting_system_X: state.load_resisting_system_X || '',
     load_resisting_system_X_other: state.load_resisting_system_X_other || '',
     load_resisting_system_Y: state.load_resisting_system_Y || '',
@@ -1951,7 +1990,6 @@ function buildSurvey123Payload(zipImageMap = null) {
     pounding_side: [...(state.pounding_side || [])],
     system_level_notes: state.system_level_notes || '',
 
-    /* --- PESTAÑA 3: ELEMENTOS Y REFUERZO --- */
     column_section: columnSection,
     column_l_bars_number_section: columnLNumSection,
     column_l_bars_diameter_section: columnLDiaSection,
@@ -1984,7 +2022,6 @@ function buildSurvey123Payload(zipImageMap = null) {
     corrosion_status: state.corrosion_status || '',
     reinforcement_notes: state.reinforcement_notes || '',
 
-    /* --- PESTAÑA 4: RELLENO (TABIQUERÍA) --- */
     walls_distribution: state.walls_distribution || '',
     walls_opening_percentage: state.walls_opening_percentage !== '' ? Number(state.walls_opening_percentage) : null,
     walls_connected: state.walls_connected || '',
@@ -1996,7 +2033,6 @@ function buildSurvey123Payload(zipImageMap = null) {
     walls_Photo: formatPhotosForSurvey123(state.walls_Photo, 'walls_Photo', zipImageMap),
     wall_note: state.wall_note || '',
 
-    /* --- PESTAÑA 5: DAÑOS --- */
     damage_severity_R: severityRows,
     column_damage_section: colDamageSection,
     column_damage_photo: formatPhotosForSurvey123(state.column_damage_photo, 'column_damage_photo', zipImageMap),
@@ -2025,7 +2061,6 @@ function buildSurvey123Payload(zipImageMap = null) {
     failure_mechanism_notes: state.failure_mechanism_notes || '',
     failure_mechanism_photo: formatPhotosForSurvey123(state.failure_mechanism_photo, 'failure_mechanism_photo', zipImageMap),
 
-    /* --- PESTAÑA 6: CROQUIS Y CONTROL --- */
     floor_plan_sketch: formatPhotosForSurvey123(state.floor_plan_sketch, 'floor_plan_sketch', zipImageMap),
     elevation_sketch: formatPhotosForSurvey123(state.elevation_sketch, 'elevation_sketch', zipImageMap),
     developer_Remarks: state.developer_Remarks || '',
@@ -2072,10 +2107,6 @@ async function exportSurvey123Zip() {
   a.download = `${baseName}_Survey123.zip`;
   a.click();
 }
-
-/* ==========================================================================
- * FIN EXPORTACIÓN SURVEY123
- * ========================================================================== */
 
 function getItemFloor(item) {
   if (!item || typeof item !== 'object') return 0;
