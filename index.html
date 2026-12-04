@@ -20,6 +20,7 @@
       --accent: #b45309;
       --danger: #b91c1c;
       --success: #15803d;
+      --info: #0369a1;
       --bg: #f1f5f9;
       --card: #ffffff;
       --border: #cbd5e1;
@@ -81,6 +82,7 @@
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
+    .btn-info { background: var(--info); color: #fff; }
     .btn-sm { padding: 4px 8px; font-size: 0.76rem; }
 
     .stepper {
@@ -334,11 +336,23 @@
       border: 1px solid var(--border);
       overflow: hidden;
       position: relative;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .photo-thumb img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+    .photo-ref-pill {
+      font-size: 0.68rem;
+      line-height: 1.15;
+      padding: 4px;
+      word-break: break-all;
+      color: var(--text);
+      text-align: center;
     }
     .photo-thumb button {
       position: absolute;
@@ -433,6 +447,8 @@
     <button class="btn btn-light btn-sm" onclick="openCsvModal()">Cargar CSV</button>
     <button class="btn btn-success btn-sm" onclick="exportCurrentJSON()">Exportar JSON</button>
     <button class="btn btn-accent btn-sm" onclick="exportCurrentZip()">Exportar ZIP (JSON + JPG)</button>
+    <button class="btn btn-info btn-sm" onclick="exportSurvey123JSON()">Exportar Survey123</button>
+    <button class="btn btn-info btn-sm" onclick="exportSurvey123Zip()">Exportar Survey123 (ZIP)</button>
     <button class="btn btn-light btn-sm" onclick="exportAllBundle()">Respaldo</button>
   </div>
 </header>
@@ -1252,6 +1268,815 @@ function hydrateLegacyIntoIntegratedIfNeeded(data) {
   }
 }
 
+/* ==========================================================================
+ * IMPORTACIÓN DE JSON DE CAMPO / SURVEY123
+ * ========================================================================== */
+function splitPhotoListInput(val) {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (typeof val === 'string' && val.trim()) {
+    return val.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+function isEmptyOrNullRecord(obj) {
+  if (!obj || typeof obj !== 'object') return true;
+  const vals = Object.values(obj);
+  if (!vals.length) return true;
+  return vals.every(v => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0));
+}
+
+function normalizeSurvey123PayloadToState(raw) {
+  const base = createEmptyForm();
+  const src = (raw && typeof raw === 'object' && raw.VEN_Brown_Structure_Assessment && typeof raw.VEN_Brown_Structure_Assessment === 'object')
+    ? raw.VEN_Brown_Structure_Assessment
+    : (raw || {});
+
+  const next = {
+    ...base,
+    meta: {
+      ...base.meta,
+      instanceID: (src.meta && src.meta.instanceID) || src.instanceID || base.meta.instanceID,
+      start_time: src.start_time || (src.meta && src.meta.start_time) || base.meta.start_time,
+      end_time: src.end_time || (src.meta && src.meta.end_time) || '',
+      survey_duration_min: src.survey_duration_min ?? (src.meta && src.meta.survey_duration_min) ?? 0,
+      device_id: src.device_id || (src.meta && src.meta.device_id) || base.meta.device_id
+    }
+  };
+
+  if (typeof src.dateAssessment === 'number') {
+    next.dateAssessment = new Date(src.dateAssessment).toISOString().slice(0, 10);
+  } else if (typeof src.dateAssessment === 'string' && src.dateAssessment.trim()) {
+    next.dateAssessment = src.dateAssessment.slice(0, 10);
+  }
+
+  const scalarKeys = [
+    'engineers_name', 'locality', 'subsector', 'block_number', 'building_exists',
+    'building_number', 'building_number_text', 'building_key', 'footprint_area_real',
+    'footprint_matching', 'marker', 'marker_area', 'building_use', 'building_use_text',
+    'construction_Year', 'photo_notes', 'soil_description', 'soil_failure', 'soil_failure_notes',
+    'load_resisting_system_X', 'load_resisting_system_X_other',
+    'load_resisting_system_Y', 'load_resisting_system_Y_other',
+    'elevated_floor', 'elevated_Floor_text', 'stories_above', 'stories_below',
+    'podium', 'podium_Story', 'seismic_joint',
+    'podium_load_resisting_system', 'podium_load_resisting_system_other',
+    'story_height', 'building_shape', 'footprint_Area',
+    'bays_direction_X', 'length_direction_X', 'bays_direction_Y', 'length_direction_Y',
+    'concrete_core', 'staircases_present', 'staircase_count', 'staircases_connected',
+    'staircase_geometry', 'staircase_geometry_other', 'staircase_material', 'staircase_material_other',
+    'soft_story', 'soft_story_height', 'short_column', 'torsional_irregularity',
+    'discontinuous_columns', 'discontinuous_columns_sw', 'discontinuous_columns_walls',
+    'discontinuous_diaphragm', 'pounding', 'pounding_type', 'system_level_notes',
+    'geometry_notes', 'column_bar_surface', 'column_notes', 'beam_bar_surface',
+    'plastic_hinge', 'plastic_hinge_location', 'corrosion_status', 'reinforcement_notes',
+    'walls_distribution', 'walls_opening_percentage', 'walls_connected', 'walls_gap',
+    'partition_brick_thickness', 'partition_cmu_thickness', 'wall_note',
+    'diaphragm_damage_yn', 'residual_drift', 'residual_drift_notes',
+    'residual_rotation', 'residual_rotation_notes', 'foundation_damage', 'foundation_damage_notes',
+    'settlement', 'settlement_differential', 'settlement_uniform', 'foundation_rotation',
+    'settlement_estimate', 'settlement_notes', 'failure_mechanism_notes',
+    'developer_Remarks', 'automation'
+  ];
+
+  scalarKeys.forEach(k => {
+    if (src[k] !== undefined && src[k] !== null) {
+      next[k] = src[k];
+    }
+  });
+
+  if (Array.isArray(src.engineer)) next.engineer = [...src.engineer];
+  if (Array.isArray(src.pounding_side)) next.pounding_side = [...src.pounding_side];
+  if (Array.isArray(src.partition_material)) next.partition_material = [...src.partition_material];
+
+  if (src.location && typeof src.location === 'object') {
+    next.location = {
+      lat: src.location.lat ?? (src.location.y !== undefined && src.location.y !== null ? String(src.location.y) : ''),
+      lon: src.location.lon ?? (src.location.x !== undefined && src.location.x !== null ? String(src.location.x) : ''),
+      alt: src.location.alt ?? (src.location.z !== undefined && src.location.z !== null ? String(src.location.z) : ''),
+      accuracy: src.location.accuracy ?? (src.accuracy !== undefined && src.accuracy !== null ? String(src.accuracy) : '')
+    };
+  }
+
+  IMAGE_FIELDS.forEach(f => {
+    if (src[f] !== undefined) next[f] = splitPhotoListInput(src[f]);
+  });
+
+  if (Array.isArray(src.bays_direction_X_length) && src.bays_direction_X_length.length) {
+    next.bays_length_X = src.bays_direction_X_length.map(x => Number(x?.bays_length_X ?? x) || 0);
+  }
+  if (Array.isArray(src.bays_direction_Y_length) && src.bays_direction_Y_length.length) {
+    next.bays_length_Y = src.bays_direction_Y_length.map(y => Number(y?.bays_length_Y ?? y) || 0);
+  }
+
+  // Reconstrucción de columnas integradas desde arreglos Survey123
+  const sColSec = (src.column_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sColNum = (src.column_l_bars_number_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sColDia = (src.column_l_bars_diameter_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sColStDia = (src.stirrups_diameter_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sColStSp = (src.stirrups_spacing_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sColHook = (src.column_hook_135_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sColJoint = (src.column_joint_detailing_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sCover = (src.concrete_cover_section || []).filter(r => !isEmptyOrNullRecord(r));
+
+  if (sColSec.length) {
+    next.column_elements = sColSec.map((sec, idx) => {
+      const fl = sec.floor_number_column ?? sec.floor ?? 0;
+      const numRow = sColNum[idx] || sColNum.find(r => r.floor_l_bars_number === fl) || {};
+      const diaRow = sColDia[idx] || sColDia.find(r => r.floor_l_bars_diameter === fl) || {};
+      const stDiaRow = sColStDia[idx] || sColStDia.find(r => r.floor_column_stirrups_diameter === fl) || {};
+      const stSpRow = sColStSp[idx] || sColStSp.find(r => r.floor_column_stirrups_spacing === fl) || {};
+      const hookRow = sColHook[idx] || sColHook.find(r => r.floor_column_hook_135 === fl) || {};
+      const jointRow = sColJoint.find(r => r.floor_column_joint_detailing === fl) || {};
+      const covRow = sCover.find(r => r.floor_concrete_cover === fl) || {};
+
+      const cNum = numRow.column_l_bars_number ?? numRow.count ?? 4;
+      const cDia = ceilDiameterMm(diaRow.column_l_bars_diameter ?? diaRow.diameter) || '13';
+      return {
+        side1: sec.column_section_side1 ?? sec.side1 ?? '',
+        side2: sec.column_section_side2 ?? sec.side2 ?? '',
+        long_count: cNum,
+        long_diameter: cDia,
+        rebar_groups: [{ count: cNum, diameter: cDia }],
+        stirrup_diameter: ceilDiameterMm(stDiaRow.column_stirrups_diameter ?? stDiaRow.diameter) || '10',
+        stirrup_spacing: stSpRow.column_stirrups_spacing ?? stSpRow.spacing ?? '',
+        hook_135: hookRow.column_hook_135 ?? hookRow.hook_135 ?? '',
+        cover_mm: covRow.concrete_cover ?? covRow.cover_mm ?? '',
+        joint_detailing: jointRow.column_joint_detailing ?? jointRow.detailing ?? '',
+        floor: Number(fl) || 0
+      };
+    });
+  }
+
+  // Reconstrucción de vigas integradas desde arreglos Survey123
+  const sBeamSec = (src.beam_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sBeamNum = (src.beam_l_bars_number_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sBeamDia = (src.beam_l_bars_diameter_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sBeamStDia = (src.beam_stirrups_diameter_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sBeamStSp = (src.beam_stirrups_spacing_section || []).filter(r => !isEmptyOrNullRecord(r));
+  const sBeamHook = (src.beam_hook_135_section || []).filter(r => !isEmptyOrNullRecord(r));
+
+  if (sBeamSec.length) {
+    next.beam_elements = sBeamSec.map((sec, idx) => {
+      const fl = sec.floor_number_beam ?? sec.floor ?? 0;
+      const numRow = sBeamNum[idx] || sBeamNum.find(r => r.floor_beam_l_bars_number === fl) || {};
+      const diaRow = sBeamDia[idx] || sBeamDia.find(r => r.floor_beam_l_bars_diameter === fl) || {};
+      const stDiaRow = sBeamStDia[idx] || sBeamStDia.find(r => r.floor_beam_stirrups_diameter === fl) || {};
+      const stSpRow = sBeamStSp[idx] || sBeamStSp.find(r => r.floor_beam_stirrups_spacing === fl) || {};
+      const hookRow = sBeamHook[idx] || sBeamHook.find(r => r.floor_beam_hook_135 === fl) || {};
+      const covRow = sCover.find(r => r.floor_concrete_cover === fl) || {};
+
+      const bNum = numRow.beam_l_bars_number ?? numRow.count ?? 2;
+      const bDia = ceilDiameterMm(diaRow.beam_l_bars_diameter ?? diaRow.diameter) || '13';
+      return {
+        side1: sec.beam_section_side1 ?? sec.side1 ?? '',
+        side2: sec.beam_section_side2 ?? sec.side2 ?? '',
+        long_count: bNum,
+        long_diameter: bDia,
+        rebar_groups: [{ count: bNum, diameter: bDia }],
+        stirrup_diameter: ceilDiameterMm(stDiaRow.beam_stirrups_diameter ?? stDiaRow.diameter) || '10',
+        stirrup_spacing: stSpRow.beam_stirrups_spacing ?? stSpRow.spacing ?? '',
+        hook_135: hookRow.beam_hook_135 ?? hookRow.hook_135 ?? '',
+        cover_mm: covRow.concrete_cover ?? covRow.cover_mm ?? '',
+        floor: Number(fl) || 0
+      };
+    });
+  }
+
+  next.shear_wall_section = (src.shear_wall_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      thickness: r.shear_wall_thickness ?? r.thickness ?? '',
+      length: r.shear_wall_length ?? r.length ?? '',
+      floor: Number(r.floor_number_shear_wall ?? r.floor ?? 0) || 0
+    }));
+
+  next.external_wall_section = (src.external_wall_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      type: r.external_wall_type ?? r.type ?? '',
+      thickness: r.external_wall_thickness ?? r.thickness ?? '',
+      floor: Number(r.floor_number_external_wall ?? r.floor ?? 0) || 0
+    }));
+
+  next.internal_wall_section = (src.internal_wall_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      type: r.internal_wall_type ?? r.type ?? '',
+      thickness: r.internal_wall_thickness ?? r.thickness ?? '',
+      floor: Number(r.floor_number_internal_wall ?? r.floor ?? 0) || 0
+    }));
+
+  next.slab_section = (src.slab_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      thickness: r.slab_thickness ?? r.thickness ?? '',
+      topping_slab: r.topping_slab ?? 'no',
+      topping_slab_thickness: r.topping_slab_thickness ?? '',
+      floor: Number(r.floor_number_slab ?? r.floor ?? 0) || 0
+    }));
+
+  next.lap_splices_location_section = (src.lap_splices_location_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      location: r.lap_splices_location ?? r.location ?? '',
+      anchorage: r.lap_splices_percentage ?? r.anchorage ?? '',
+      floor: Number(r.floor_lap_splices_location ?? r.floor ?? 0) || 0
+    }));
+
+  next.infill_coverage_section = (src.infill_coverage_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      infill_bays_percentage: r.infill_bays_percentage ?? '',
+      floor_infill_coverage: Number(r.floor_infill_coverage ?? r.floor ?? 0) || 0
+    }));
+
+  if (Array.isArray(src.damage_severity_R) && src.damage_severity_R.length) {
+    next.damage_severity_R = src.damage_severity_R
+      .filter(r => r && typeof r === 'object')
+      .map((r, i) => ({
+        story_number: Number(r.story_number) || (i + 1),
+        damage_severity: r.damage_severity !== undefined && r.damage_severity !== null ? String(r.damage_severity) : ''
+      }));
+  }
+
+  next.column_damage_section = (src.column_damage_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      extent: r.column_damage_extent ?? r.extent ?? '',
+      type: Array.isArray(r.column_damage_type) ? [...r.column_damage_type] : (Array.isArray(r.type) ? [...r.type] : []),
+      floor: Number(r.floor_column_damage ?? r.floor ?? 0) || 0
+    }));
+
+  next.beam_damage_section = (src.beam_damage_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      count: r.beam_damage_count ?? r.count ?? 1,
+      type: Array.isArray(r.beam_damage_type) ? [...r.beam_damage_type] : (r.beam_damage_type ? [r.beam_damage_type] : (Array.isArray(r.type) ? [...r.type] : [])),
+      floor: Number(r.floor_beam_damage ?? r.floor ?? 0) || 0
+    }));
+
+  next.joint_damage_section = (src.joint_damage_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      count: r.joint_damage_count ?? r.count ?? 1,
+      type: Array.isArray(r.joint_damage_type) ? [...r.joint_damage_type] : (Array.isArray(r.type) ? [...r.type] : []),
+      floor: Number(r.floor_joint_damage ?? r.floor ?? 0) || 0
+    }));
+
+  next.infill_damage_section = (src.infill_damage_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      wall_damaged_percentage: r.wall_damaged_percentage ?? '',
+      walls_visible_damage: Array.isArray(r.walls_visible_damage) ? [...r.walls_visible_damage] : [],
+      floor: Number(r.floor_infill_damage ?? r.floor ?? 0) || 0
+    }));
+
+  next.diaphragm_damage_section = (src.diaphragm_damage_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      extent: r.diaphragm_damage_extent ?? r.extent ?? '',
+      type: Array.isArray(r.diaphragm_damage) ? [...r.diaphragm_damage] : (Array.isArray(r.type) ? [...r.type] : []),
+      floor: Number(r.floor_diaphragm_damage ?? r.floor ?? 0) || 0
+    }));
+
+  next.residual_drift_section = (src.residual_drift_section || [])
+    .filter(r => !isEmptyOrNullRecord(r))
+    .map(r => ({
+      drift_x: r.residual_drift_x ?? r.drift_x ?? '',
+      drift_y: r.residual_drift_y ?? r.drift_y ?? '',
+      floor: Number(r.floor_residual_drift ?? r.floor ?? 0) || 0
+    }));
+
+  hydrateLegacyIntoIntegratedIfNeeded(next);
+  return next;
+}
+
+/* ==========================================================================
+ * EXPORTACIÓN SURVEY123 (ORDENADA POR 6 PESTAÑAS + ORDENADA POR PISO)
+ * ========================================================================== */
+function toEpochMs(val, fallbackMs = Date.now()) {
+  if (typeof val === 'number' && !Number.isNaN(val)) return val;
+  if (typeof val === 'string' && val.trim()) {
+    const parsed = Date.parse(val);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return fallbackMs;
+}
+
+function cleanAndSortByFloor(arr, floorField) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter(item => item && typeof item === 'object' && !isEmptyOrNullRecord(item))
+    .map((item, idx) => ({ item, idx, floorNum: Number(item[floorField] ?? 0) }))
+    .sort((a, b) => (a.floorNum - b.floorNum) || (a.idx - b.idx))
+    .map(x => x.item);
+}
+
+function formatPhotosForSurvey123(list, fieldName, zipImageMap) {
+  const arr = Array.isArray(list) ? list : [];
+  const names = [];
+  arr.forEach((entry, idx) => {
+    if (!entry || typeof entry !== 'string') return;
+    if (entry.startsWith('data:image/')) {
+      const fileName = `${fieldName}_${idx + 1}.jpg`;
+      names.push(fileName);
+      if (zipImageMap) {
+        zipImageMap.push({ fileName, dataUrl: entry });
+      }
+    } else {
+      // Preserva nombres de archivo existentes (p. ej. north_facade_photo-20261202-143126.jpg)
+      const cleanName = entry.replace(/^imagenes\//, '').trim();
+      if (cleanName) names.push(cleanName);
+    }
+  });
+  return names.join(',');
+}
+
+function buildSurvey123Payload(zipImageMap = null) {
+  recalculateDerived();
+
+  const nowMs = Date.now();
+  const dateMs = state.dateAssessment
+    ? toEpochMs(`${state.dateAssessment}T12:00:00`, nowMs)
+    : nowMs;
+  const startMs = toEpochMs(state.meta.start_time, nowMs);
+  const endMs = toEpochMs(state.meta.end_time || new Date().toISOString(), nowMs);
+
+  const lonNum = state.location.lon !== '' ? Number(state.location.lon) : null;
+  const latNum = state.location.lat !== '' ? Number(state.location.lat) : null;
+  const altNum = state.location.alt !== '' ? Number(state.location.alt) : null;
+  const accNum = state.location.accuracy !== '' ? Number(state.location.accuracy) : null;
+
+  const colElements = [...(state.column_elements || [])].sort((a, b) => (Number(a.floor ?? 0) - Number(b.floor ?? 0)));
+  const beamElements = [...(state.beam_elements || [])].sort((a, b) => (Number(a.floor ?? 0) - Number(b.floor ?? 0)));
+
+  const columnSection = [];
+  const columnLNumSection = [];
+  const columnLDiaSection = [];
+  const stirrupsDiaSection = [];
+  const stirrupsSpSection = [];
+  const columnHookSection = [];
+  const columnJointSection = [];
+  const concreteCoverSection = [];
+
+  colElements.forEach(c => {
+    const fl = Number(c.floor ?? 0);
+    if (c.side1 !== '' || c.side2 !== '') {
+      columnSection.push({
+        column_section_side1: c.side1 === '' ? null : Number(c.side1),
+        column_section_side2: c.side2 === '' ? null : Number(c.side2),
+        floor_number_column: fl
+      });
+    }
+    const groups = Array.isArray(c.rebar_groups) && c.rebar_groups.length
+      ? c.rebar_groups
+      : [{ count: c.long_count ?? 4, diameter: c.long_diameter ?? '' }];
+    groups.forEach(g => {
+      if (g.count !== '' && g.count !== undefined) {
+        columnLNumSection.push({
+          column_l_bars_number: Number(g.count),
+          floor_l_bars_number: fl
+        });
+      }
+      const dCeil = ceilDiameterMm(g.diameter) || g.diameter;
+      if (dCeil !== '' && dCeil !== undefined) {
+        columnLDiaSection.push({
+          column_l_bars_diameter: Number(dCeil),
+          floor_l_bars_diameter: fl
+        });
+      }
+    });
+    const stDia = ceilDiameterMm(c.stirrup_diameter) || c.stirrup_diameter;
+    if (stDia !== '' && stDia !== undefined) {
+      stirrupsDiaSection.push({
+        column_stirrups_diameter: Number(stDia),
+        floor_column_stirrups_diameter: fl
+      });
+    }
+    if (c.stirrup_spacing !== '' && c.stirrup_spacing !== undefined) {
+      stirrupsSpSection.push({
+        column_stirrups_spacing: Number(c.stirrup_spacing),
+        floor_column_stirrups_spacing: fl
+      });
+    }
+    if (c.hook_135) {
+      columnHookSection.push({
+        column_hook_135: c.hook_135,
+        floor_column_hook_135: fl
+      });
+    }
+    if (c.joint_detailing) {
+      columnJointSection.push({
+        column_joint_detailing: c.joint_detailing,
+        floor_column_joint_detailing: fl
+      });
+    }
+    if (c.cover_mm !== '' && c.cover_mm !== undefined) {
+      concreteCoverSection.push({
+        concrete_cover: Number(c.cover_mm),
+        floor_concrete_cover: fl
+      });
+    }
+  });
+
+  const beamSection = [];
+  const beamLNumSection = [];
+  const beamLDiaSection = [];
+  const beamStirrupsDiaSection = [];
+  const beamStirrupsSpSection = [];
+  const beamHookSection = [];
+
+  beamElements.forEach(b => {
+    const fl = Number(b.floor ?? 0);
+    if (b.side1 !== '' || b.side2 !== '') {
+      beamSection.push({
+        beam_section_side1: b.side1 === '' ? null : Number(b.side1),
+        beam_section_side2: b.side2 === '' ? null : Number(b.side2),
+        floor_number_beam: fl
+      });
+    }
+    const groups = Array.isArray(b.rebar_groups) && b.rebar_groups.length
+      ? b.rebar_groups
+      : [{ count: b.long_count ?? 2, diameter: b.long_diameter ?? '' }];
+    groups.forEach(g => {
+      if (g.count !== '' && g.count !== undefined) {
+        beamLNumSection.push({
+          beam_l_bars_number: Number(g.count),
+          floor_beam_l_bars_number: fl
+        });
+      }
+      const dCeil = ceilDiameterMm(g.diameter) || g.diameter;
+      if (dCeil !== '' && dCeil !== undefined) {
+        beamLDiaSection.push({
+          beam_l_bars_diameter: Number(dCeil),
+          floor_beam_l_bars_diameter: fl
+        });
+      }
+    });
+    const stDia = ceilDiameterMm(b.stirrup_diameter) || b.stirrup_diameter;
+    if (stDia !== '' && stDia !== undefined) {
+      beamStirrupsDiaSection.push({
+        beam_stirrups_diameter: Number(stDia),
+        floor_beam_stirrups_diameter: fl
+      });
+    }
+    if (b.stirrup_spacing !== '' && b.stirrup_spacing !== undefined) {
+      beamStirrupsSpSection.push({
+        beam_stirrups_spacing: Number(b.stirrup_spacing),
+        floor_beam_stirrups_spacing: fl
+      });
+    }
+    if (b.hook_135) {
+      beamHookSection.push({
+        beam_hook_135: b.hook_135,
+        floor_beam_hook_135: fl
+      });
+    }
+    if (b.cover_mm !== '' && b.cover_mm !== undefined) {
+      concreteCoverSection.push({
+        concrete_cover: Number(b.cover_mm),
+        floor_concrete_cover: fl
+      });
+    }
+  });
+
+  const shearWallSection = cleanAndSortByFloor(
+    (state.shear_wall_section || []).map(w => ({
+      shear_wall_thickness: w.thickness === '' ? null : Number(w.thickness),
+      shear_wall_length: w.length === '' ? null : Number(w.length),
+      floor_number_shear_wall: Number(w.floor ?? 0)
+    })),
+    'floor_number_shear_wall'
+  );
+
+  const externalWallSection = cleanAndSortByFloor(
+    (state.external_wall_section || []).map(w => ({
+      external_wall_type: w.type || null,
+      external_wall_thickness: w.thickness === '' ? null : Number(w.thickness),
+      floor_number_external_wall: Number(w.floor ?? 0)
+    })),
+    'floor_number_external_wall'
+  );
+
+  const internalWallSection = cleanAndSortByFloor(
+    (state.internal_wall_section || []).map(w => ({
+      internal_wall_type: w.type || null,
+      internal_wall_thickness: w.thickness === '' ? null : Number(w.thickness),
+      floor_number_internal_wall: Number(w.floor ?? 0)
+    })),
+    'floor_number_internal_wall'
+  );
+
+  const slabSection = cleanAndSortByFloor(
+    (state.slab_section || []).map(s => {
+      const row = {
+        slab_thickness: s.thickness === '' ? null : Number(s.thickness),
+        topping_slab: s.topping_slab || 'no',
+        floor_number_slab: Number(s.floor ?? 0)
+      };
+      if (s.topping_slab === 'yes' && s.topping_slab_thickness !== '') {
+        row.topping_slab_thickness = Number(s.topping_slab_thickness);
+      }
+      return row;
+    }),
+    'floor_number_slab'
+  );
+
+  const lapSplicesSection = cleanAndSortByFloor(
+    (state.lap_splices_location_section || []).map(l => ({
+      lap_splices_location: l.location || null,
+      lap_splices_percentage: l.anchorage || null,
+      floor_lap_splices_location: Number(l.floor ?? 0)
+    })),
+    'floor_lap_splices_location'
+  );
+
+  const infillCoverageSection = cleanAndSortByFloor(
+    (state.infill_coverage_section || []).map(c => ({
+      infill_bays_percentage: c.infill_bays_percentage === '' ? null : Number(c.infill_bays_percentage),
+      floor_infill_coverage: Number(c.floor_infill_coverage ?? 0)
+    })),
+    'floor_infill_coverage'
+  );
+
+  const severityRows = [...(state.damage_severity_R || [])]
+    .sort((a, b) => (Number(a.story_number ?? 0) - Number(b.story_number ?? 0)))
+    .map(r => ({
+      story_number: String(r.story_number ?? ''),
+      damage_severity: r.damage_severity === '' ? null : r.damage_severity
+    }));
+
+  const colDamageSection = cleanAndSortByFloor(
+    (state.column_damage_section || []).map(d => ({
+      column_damage_extent: d.extent === '' ? null : Number(d.extent),
+      column_damage_type: Array.isArray(d.type) ? [...d.type] : [],
+      floor_column_damage: Number(d.floor ?? 0)
+    })),
+    'floor_column_damage'
+  );
+
+  const beamDamageSection = cleanAndSortByFloor(
+    (state.beam_damage_section || []).map(d => ({
+      beam_damage_count: d.count === '' ? null : Number(d.count),
+      beam_damage_type: Array.isArray(d.type) ? (d.type.length > 1 ? 'both' : (d.type[0] || null)) : (d.type || null),
+      floor_beam_damage: Number(d.floor ?? 0)
+    })),
+    'floor_beam_damage'
+  );
+
+  const jointDamageSection = cleanAndSortByFloor(
+    (state.joint_damage_section || []).map(d => ({
+      joint_damage_count: d.count === '' ? null : Number(d.count),
+      joint_damage_type: Array.isArray(d.type) ? [...d.type] : [],
+      floor_joint_damage: Number(d.floor ?? 0)
+    })),
+    'floor_joint_damage'
+  );
+
+  const infillDamageSection = cleanAndSortByFloor(
+    (state.infill_damage_section || []).map(d => ({
+      wall_damaged_percentage: d.wall_damaged_percentage === '' ? null : Number(d.wall_damaged_percentage),
+      walls_visible_damage: Array.isArray(d.walls_visible_damage) ? [...d.walls_visible_damage] : [],
+      floor_infill_damage: Number(d.floor ?? 0)
+    })),
+    'floor_infill_damage'
+  );
+
+  const diaphragmDamageSection = state.diaphragm_damage_yn === 'yes'
+    ? cleanAndSortByFloor(
+        (state.diaphragm_damage_section || []).map(d => ({
+          diaphragm_damage_extent: d.extent === '' ? null : Number(d.extent),
+          diaphragm_damage: Array.isArray(d.type) ? [...d.type] : [],
+          floor_diaphragm_damage: Number(d.floor ?? 0)
+        })),
+        'floor_diaphragm_damage'
+      )
+    : [];
+
+  const residualDriftSection = state.residual_drift === 'yes'
+    ? cleanAndSortByFloor(
+        (state.residual_drift_section || []).map(d => ({
+          residual_drift_x: d.drift_x === '' ? null : Number(d.drift_x),
+          residual_drift_y: d.drift_y === '' ? null : Number(d.drift_y),
+          floor_residual_drift: Number(d.floor ?? 0)
+        })),
+        'floor_residual_drift'
+      )
+    : [];
+
+  // Ordenado explícito según las 6 pestañas de la PWA
+  const orderedAssessment = {
+    /* --- PESTAÑA 1: IDENTIFICACIÓN Y UBICACIÓN --- */
+    dateAssessment: dateMs,
+    start_time: startMs,
+    end_time: endMs,
+    survey_duration_min: String(state.meta.survey_duration_min ?? 0),
+    device_id: state.meta.device_id,
+    engineer: [...(state.engineer || [])],
+    engineers_name: state.engineers_name || '',
+    location: {
+      type: 'point',
+      x: lonNum,
+      y: latNum,
+      z: altNum,
+      spatialReference: { wkid: 4326 },
+      positionSourceType: 1
+    },
+    accuracy: accNum,
+    locality: state.locality || '',
+    subsector: state.subsector || '',
+    block_number: state.block_number || '',
+    building_exists: state.building_exists || '',
+    building_number: state.building_number || '',
+    building_number_text: state.building_number_text || '',
+    building_key: state.building_key || '',
+    footprint_area_real: state.footprint_area_real !== '' ? String(state.footprint_area_real) : '',
+    footprint_matching: state.footprint_matching || '',
+    building_footprint: state.marker ? [state.marker] : [],
+    marker_area: state.marker_area !== '' ? Number(state.marker_area) : null,
+    building_use: state.building_use || '',
+    building_use_text: state.building_use_text || '',
+    construction_Year: state.construction_Year || '',
+    north_facade_photo: formatPhotosForSurvey123(state.north_facade_photo, 'north_facade_photo', zipImageMap),
+    east_facade_photo: formatPhotosForSurvey123(state.east_facade_photo, 'east_facade_photo', zipImageMap),
+    south_facade_photo: formatPhotosForSurvey123(state.south_facade_photo, 'south_facade_photo', zipImageMap),
+    west_facade_photo: formatPhotosForSurvey123(state.west_facade_photo, 'west_facade_photo', zipImageMap),
+    photo_notes: state.photo_notes || '',
+    soil_description: state.soil_description || '',
+    soil_failure: state.soil_failure || '',
+    soil_failure_notes: state.soil_failure_notes || '',
+    soil_failure_photo: formatPhotosForSurvey123(state.soil_failure_photo, 'soil_failure_photo', zipImageMap),
+
+    /* --- PESTAÑA 2: GEOMETRÍA A NIVEL DE SISTEMA --- */
+    load_resisting_system_X: state.load_resisting_system_X || '',
+    load_resisting_system_X_other: state.load_resisting_system_X_other || '',
+    load_resisting_system_Y: state.load_resisting_system_Y || '',
+    load_resisting_system_Y_other: state.load_resisting_system_Y_other || '',
+    elevated_floor: state.elevated_floor || '',
+    elevated_Floor_text: state.elevated_Floor_text || '',
+    stories_above: Number(state.stories_above) || 1,
+    stories_below: Number(state.stories_below) || 0,
+    podium: state.podium || '',
+    podium_Story: state.podium_Story !== '' ? Number(state.podium_Story) : null,
+    seismic_joint: state.seismic_joint || '',
+    podium_load_resisting_system: state.podium_load_resisting_system || '',
+    podium_load_resisting_system_other: state.podium_load_resisting_system_other || '',
+    story_height: state.story_height !== '' ? Number(state.story_height) : null,
+    building_shape: state.building_shape || '',
+    footprint_Area: state.footprint_Area !== '' ? Number(state.footprint_Area) : null,
+    bays_direction_X: Number(state.bays_direction_X) || 1,
+    bays_direction_X_length: (state.bays_length_X || []).map(v => ({ bays_length_X: Number(v) || 0 })),
+    length_direction_X: String(state.length_direction_X ?? 0),
+    bays_direction_Y: Number(state.bays_direction_Y) || 1,
+    bays_direction_Y_length: (state.bays_length_Y || []).map(v => ({ bays_length_Y: Number(v) || 0 })),
+    length_direction_Y: String(state.length_direction_Y ?? 0),
+    concrete_core: state.concrete_core || '',
+    staircases_present: state.staircases_present || '',
+    staircase_count: state.staircase_count !== '' ? Number(state.staircase_count) : null,
+    staircases_connected: state.staircases_connected || '',
+    staircase_geometry: state.staircase_geometry || '',
+    staircase_geometry_other: state.staircase_geometry_other || '',
+    staircase_material: state.staircase_material || '',
+    staircase_material_other: state.staircase_material_other || '',
+    soft_story: state.soft_story || '',
+    soft_story_height: state.soft_story_height !== '' ? Number(state.soft_story_height) : null,
+    short_column: state.short_column || '',
+    torsional_irregularity: state.torsional_irregularity || '',
+    discontinuous_columns: state.discontinuous_columns || '',
+    discontinuous_columns_sw: state.discontinuous_columns_sw || '',
+    discontinuous_columns_walls: state.discontinuous_columns_walls || '',
+    discontinuous_diaphragm: state.discontinuous_diaphragm || '',
+    pounding: state.pounding || '',
+    pounding_type: state.pounding_type || '',
+    pounding_side: [...(state.pounding_side || [])],
+    system_level_notes: state.system_level_notes || '',
+
+    /* --- PESTAÑA 3: ELEMENTOS Y REFUERZO --- */
+    column_section: columnSection,
+    column_l_bars_number_section: columnLNumSection,
+    column_l_bars_diameter_section: columnLDiaSection,
+    stirrups_diameter_section: stirrupsDiaSection,
+    stirrups_spacing_section: stirrupsSpSection,
+    column_hook_135_section: columnHookSection,
+    column_bar_surface: state.column_bar_surface || '',
+    column_Photo: formatPhotosForSurvey123(state.column_Photo, 'column_Photo', zipImageMap),
+    column_notes: state.column_notes || '',
+    beam_section: beamSection,
+    beam_l_bars_number_section: beamLNumSection,
+    beam_l_bars_diameter_section: beamLDiaSection,
+    beam_stirrups_diameter_section: beamStirrupsDiaSection,
+    beam_stirrups_spacing_section: beamStirrupsSpSection,
+    beam_hook_135_section: beamHookSection,
+    beam_bar_surface: state.beam_bar_surface || '',
+    beam_Photo: formatPhotosForSurvey123(state.beam_Photo, 'beam_Photo', zipImageMap),
+    shear_wall_section: shearWallSection,
+    external_wall_section: externalWallSection,
+    internal_wall_section: internalWallSection,
+    slab_section: slabSection,
+    geometry_notes: state.geometry_notes || '',
+    lap_splices_location_section: lapSplicesSection,
+    lap_splice_photo: formatPhotosForSurvey123(state.lap_splice_photo, 'lap_splice_photo', zipImageMap),
+    plastic_hinge: state.plastic_hinge || '',
+    plastic_hinge_location: state.plastic_hinge_location || '',
+    column_joint_detailing_section: columnJointSection,
+    joint_detailing_photo: formatPhotosForSurvey123(state.joint_detailing_photo, 'joint_detailing_photo', zipImageMap),
+    concrete_cover_section: concreteCoverSection,
+    corrosion_status: state.corrosion_status || '',
+    reinforcement_notes: state.reinforcement_notes || '',
+
+    /* --- PESTAÑA 4: RELLENO (TABIQUERÍA) --- */
+    walls_distribution: state.walls_distribution || '',
+    walls_opening_percentage: state.walls_opening_percentage !== '' ? Number(state.walls_opening_percentage) : null,
+    walls_connected: state.walls_connected || '',
+    walls_gap: state.walls_gap || '',
+    partition_material: [...(state.partition_material || [])],
+    partition_brick_thickness: state.partition_brick_thickness !== '' ? Number(state.partition_brick_thickness) : null,
+    partition_cmu_thickness: state.partition_cmu_thickness !== '' ? Number(state.partition_cmu_thickness) : null,
+    infill_coverage_section: infillCoverageSection,
+    walls_Photo: formatPhotosForSurvey123(state.walls_Photo, 'walls_Photo', zipImageMap),
+    wall_note: state.wall_note || '',
+
+    /* --- PESTAÑA 5: DAÑOS --- */
+    damage_severity_R: severityRows,
+    column_damage_section: colDamageSection,
+    column_damage_photo: formatPhotosForSurvey123(state.column_damage_photo, 'column_damage_photo', zipImageMap),
+    beam_damage_section: beamDamageSection,
+    beam_damage_photo: formatPhotosForSurvey123(state.beam_damage_photo, 'beam_damage_photo', zipImageMap),
+    joint_damage_section: jointDamageSection,
+    joint_damage_photo: formatPhotosForSurvey123(state.joint_damage_photo, 'joint_damage_photo', zipImageMap),
+    infill_damage_section: infillDamageSection,
+    infill_damage_photo: formatPhotosForSurvey123(state.infill_damage_photo, 'infill_damage_photo', zipImageMap),
+    diaphragm_damage_yn: state.diaphragm_damage_yn || '',
+    diaphragm_damage_section: diaphragmDamageSection,
+    diaphragm_damage_photo: formatPhotosForSurvey123(state.diaphragm_damage_photo, 'diaphragm_damage_photo', zipImageMap),
+    residual_drift: state.residual_drift || '',
+    residual_drift_section: residualDriftSection,
+    residual_drift_notes: state.residual_drift_notes || '',
+    residual_rotation: state.residual_rotation || '',
+    residual_rotation_notes: state.residual_rotation_notes || '',
+    foundation_damage: state.foundation_damage || '',
+    foundation_damage_notes: state.foundation_damage_notes || '',
+    settlement: state.settlement || '',
+    settlement_differential: state.settlement_differential || '',
+    settlement_uniform: state.settlement_uniform || '',
+    foundation_rotation: state.foundation_rotation || '',
+    settlement_estimate: state.settlement_estimate !== '' ? Number(state.settlement_estimate) : null,
+    settlement_notes: state.settlement_notes || '',
+    failure_mechanism_notes: state.failure_mechanism_notes || '',
+    failure_mechanism_photo: formatPhotosForSurvey123(state.failure_mechanism_photo, 'failure_mechanism_photo', zipImageMap),
+
+    /* --- PESTAÑA 6: CROQUIS Y CONTROL --- */
+    floor_plan_sketch: formatPhotosForSurvey123(state.floor_plan_sketch, 'floor_plan_sketch', zipImageMap),
+    elevation_sketch: formatPhotosForSurvey123(state.elevation_sketch, 'elevation_sketch', zipImageMap),
+    developer_Remarks: state.developer_Remarks || '',
+    automation: state.automation || ''
+  };
+
+  return { VEN_Brown_Structure_Assessment: orderedAssessment };
+}
+
+function exportSurvey123JSON() {
+  state.meta.end_time = new Date().toISOString();
+  const payload = buildSurvey123Payload(null);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${getExportBaseName()}_Survey123.json`;
+  a.click();
+}
+
+async function exportSurvey123Zip() {
+  if (typeof JSZip === 'undefined') {
+    alert('No se encontró JSZip en el entorno actual. Coloca jszip.min.js junto a index.html para exportar ZIP sin conexión.');
+    return;
+  }
+  state.meta.end_time = new Date().toISOString();
+  const zipImageMap = [];
+  const payload = buildSurvey123Payload(zipImageMap);
+
+  const zip = new JSZip();
+  const baseName = getExportBaseName();
+  zip.file(`${baseName}_Survey123.json`, JSON.stringify(payload, null, 2));
+
+  if (zipImageMap.length > 0) {
+    const imgFolder = zip.folder('imagenes');
+    for (const item of zipImageMap) {
+      const jpgBlob = await dataUrlToJpgBlob(item.dataUrl, 0.85);
+      imgFolder.file(item.fileName, jpgBlob);
+    }
+  }
+
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(zipBlob);
+  a.download = `${baseName}_Survey123.zip`;
+  a.click();
+}
+
+/* ==========================================================================
+ * FIN EXPORTACIÓN SURVEY123
+ * ========================================================================== */
+
 function getItemFloor(item) {
   if (!item || typeof item !== 'object') return 0;
   if (item.floor !== undefined && item.floor !== '') return item.floor;
@@ -1380,11 +2205,16 @@ function renderMultiCheck(path, listKey) {
 
 function renderPhotoUploader(path, maxCount = 3) {
   const photos = getByPath(state, path) || [];
-  const thumbs = photos.map((src, i) => `
-    <div class="photo-thumb">
-      <img src="${src}" alt="foto ${i+1}" />
+  const thumbs = photos.map((src, i) => {
+    const isData = typeof src === 'string' && src.startsWith('data:image/');
+    return `
+    <div class="photo-thumb" title="${esc(isData ? `Imagen ${i+1}` : src)}">
+      ${isData
+        ? `<img src="${src}" alt="foto ${i+1}" />`
+        : `<div class="photo-ref-pill">${esc(src)}</div>`}
       <button type="button" onclick="removePhoto('${path}', ${i})">✕</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   return `
     <input type="file" accept="image/*" capture="environment" multiple
       ${photos.length >= maxCount ? 'disabled' : ''}
@@ -1504,10 +2334,10 @@ function renderAll() {
       </div>
       <div class="subsection-title">Fotografías de fachadas (obligatorias)</div>
       <div class="grid-2">
-        <div class="field"><label class="q-label">Fachada Norte <span class="req">*</span></label>${renderPhotoUploader('north_facade_photo', 1)}</div>
-        <div class="field"><label class="q-label">Fachada Este <span class="req">*</span></label>${renderPhotoUploader('east_facade_photo', 1)}</div>
-        <div class="field"><label class="q-label">Fachada Sur <span class="req">*</span></label>${renderPhotoUploader('south_facade_photo', 1)}</div>
-        <div class="field"><label class="q-label">Fachada Oeste <span class="req">*</span></label>${renderPhotoUploader('west_facade_photo', 1)}</div>
+        <div class="field"><label class="q-label">Fachada Norte <span class="req">*</span></label>${renderPhotoUploader('north_facade_photo', 3)}</div>
+        <div class="field"><label class="q-label">Fachada Este <span class="req">*</span></label>${renderPhotoUploader('east_facade_photo', 3)}</div>
+        <div class="field"><label class="q-label">Fachada Sur <span class="req">*</span></label>${renderPhotoUploader('south_facade_photo', 3)}</div>
+        <div class="field"><label class="q-label">Fachada Oeste <span class="req">*</span></label>${renderPhotoUploader('west_facade_photo', 3)}</div>
       </div>
       <div class="field">
         <label class="q-label">Notas sobre las fotografías</label>
@@ -1910,7 +2740,6 @@ function renderReplicateControls(key, idx) {
     </div>`;
 }
 
-/* Zona ya trabajada + Carga JSON */
 function openZoneModal() {
   document.getElementById('zonePresetsList').innerHTML = ZONE_PRESETS.map(z => `
     <div class="repeat-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -1960,14 +2789,8 @@ async function importWorkedJson(ev) {
   reader.onload = async e => {
     try {
       const parsed = JSON.parse(e.target.result);
-      const base = createEmptyForm();
-      state = {
-        ...base,
-        ...parsed,
-        meta: { ...base.meta, ...(parsed.meta || {}), instanceID: (parsed.meta && parsed.meta.instanceID) || base.meta.instanceID },
-        location: { ...base.location, ...(parsed.location || {}) }
-      };
-      hydrateLegacyIntoIntegratedIfNeeded(state);
+      state = normalizeSurvey123PayloadToState(parsed);
+      openRepeatDetails = {};
       recalculateDerived();
       saveDraft();
       const db = await openDB();
